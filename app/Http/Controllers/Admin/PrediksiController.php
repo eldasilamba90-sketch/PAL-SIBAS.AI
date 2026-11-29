@@ -310,9 +310,13 @@ class PrediksiController extends Controller
     private function analyzeImageFeatures(string $filePath, string $visionMode = 'auto'): array
     {
         // 1. Prioritaskan Eksekusi Skrip Python Model 1 (YOLO11n-cls best.pt / YOLOv8s-worldv2)
-        $pythonPath = 'C:\\Program Files\\Python313\\python.exe';
-        if (!file_exists($pythonPath)) {
-            $pythonPath = 'py -3.13';
+        $pythonPath = env('PYTHON_BINARY');
+        if (empty($pythonPath)) {
+            if (PHP_OS_FAMILY === 'Windows') {
+                $pythonPath = file_exists('C:\\Program Files\\Python313\\python.exe') ? 'C:\\Program Files\\Python313\\python.exe' : 'py -3.13';
+            } else {
+                $pythonPath = 'python3';
+            }
         }
         $scriptPath = base_path('scripts/extract_housing_features.py');
 

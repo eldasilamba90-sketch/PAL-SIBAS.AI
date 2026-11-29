@@ -461,9 +461,13 @@ class LabelingController extends Controller
     public function autoExtract(Request $request)
     {
         @set_time_limit(300);
-        $pythonPath = 'C:\\Program Files\\Python313\\python.exe';
-        if (!file_exists($pythonPath)) {
-            $pythonPath = 'py -3.13';
+        $pythonPath = env('PYTHON_BINARY');
+        if (empty($pythonPath)) {
+            if (PHP_OS_FAMILY === 'Windows') {
+                $pythonPath = file_exists('C:\\Program Files\\Python313\\python.exe') ? 'C:\\Program Files\\Python313\\python.exe' : 'py -3.13';
+            } else {
+                $pythonPath = 'python3';
+            }
         }
         $scriptPath = base_path('scripts/auto_extract_dataset.py');
         $cmd = '"' . $pythonPath . '" "' . $scriptPath . '" 2>&1';
@@ -680,9 +684,13 @@ class LabelingController extends Controller
 
         // Jalankan pelatihan YOLO11n-cls secara langsung via scripts/train_yolo_cls.py
         @set_time_limit(300);
-        $pythonPath = 'C:\\Program Files\\Python313\\python.exe';
-        if (!file_exists($pythonPath)) {
-            $pythonPath = 'py -3.13';
+        $pythonPath = env('PYTHON_BINARY');
+        if (empty($pythonPath)) {
+            if (PHP_OS_FAMILY === 'Windows') {
+                $pythonPath = file_exists('C:\\Program Files\\Python313\\python.exe') ? 'C:\\Program Files\\Python313\\python.exe' : 'py -3.13';
+            } else {
+                $pythonPath = 'python3';
+            }
         }
         $scriptPath = base_path('scripts/train_yolo_cls.py');
         $sessionName = 'YOLO11n-cls-StudioLabeling-' . date('Ymd_His');

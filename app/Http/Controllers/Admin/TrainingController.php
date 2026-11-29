@@ -1056,7 +1056,14 @@ class TrainingController extends Controller
         @ini_set('max_execution_time', '0');
         @ini_set('memory_limit', '2048M');
 
-        $pythonPath = 'C:\\Program Files\\Python313\\python.exe';
+        $pythonPath = env('PYTHON_BINARY');
+        if (empty($pythonPath)) {
+            if (PHP_OS_FAMILY === 'Windows') {
+                $pythonPath = file_exists('C:\\Program Files\\Python313\\python.exe') ? 'C:\\Program Files\\Python313\\python.exe' : 'py -3.13';
+            } else {
+                $pythonPath = 'python3';
+            }
+        }
         $scriptPath = base_path('scripts/train_yolo_cls.py');
 
         if (!file_exists($scriptPath)) {
