@@ -30,6 +30,17 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 
     <style>
+        *, *::before, *::after {
+            box-sizing: border-box;
+        }
+        html, body {
+            overflow-x: hidden !important;
+            max-width: 100% !important;
+            width: 100% !important;
+            position: relative;
+            margin: 0;
+            padding: 0;
+        }
         body {
             font-family: 'Plus Jakarta Sans', sans-serif;
         }
@@ -237,7 +248,7 @@
         };
     </script>
 </head>
-<body class="min-h-screen bg-slate-50 text-slate-900 antialiased selection:bg-blue-900 selection:text-white">
+<body class="min-h-screen w-full max-w-full overflow-x-hidden bg-slate-50 text-slate-900 antialiased selection:bg-blue-900 selection:text-white">
 
     <!-- Subtle Navy & Cyan Background Glow FX -->
     <div class="fixed inset-0 pointer-events-none z-0 overflow-hidden print:hidden">
@@ -246,12 +257,12 @@
         <div class="absolute -bottom-40 left-1/3 h-[500px] w-[500px] rounded-full bg-indigo-600/10 blur-[140px]"></div>
     </div>
 
-    <div class="relative z-10 flex min-h-screen flex-col justify-between">
+    <div class="relative z-10 flex min-h-screen w-full max-w-full flex-col justify-between overflow-x-hidden">
         <!-- Navigation Component (Navy Blue Style) -->
         @include('layouts.navigation')
 
         <!-- Main Content Area -->
-        <main class="flex-grow">
+        <main class="flex-grow w-full max-w-full overflow-x-hidden">
             @yield('content')
         </main>
 

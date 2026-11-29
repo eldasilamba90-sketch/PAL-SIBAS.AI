@@ -68,33 +68,33 @@
             <div class="space-y-6 text-left lg:col-span-7">
                 
                 <!-- Pill Badge Solid Navy -->
-                <div class="inline-flex items-center gap-2.5 rounded-full border border-blue-400/40 bg-[#09153a]/90 px-4 py-1.5 text-xs font-bold text-white shadow-lg backdrop-blur-md">
-                    <span class="flex h-5 w-5 items-center justify-center rounded-full bg-white p-0.5">
+                <div class="inline-flex flex-wrap items-center gap-2 rounded-2xl sm:rounded-full border border-blue-400/40 bg-[#09153a]/90 px-3 py-1.5 sm:px-4 text-[11px] sm:text-xs font-bold text-white shadow-lg backdrop-blur-md max-w-full">
+                    <span class="flex h-4 w-4 sm:h-5 sm:w-5 items-center justify-center rounded-full bg-white p-0.5 shrink-0">
                         <img src="{{ asset('images/logo-palanro-symbol.png') }}" alt="Logo PAL-SIBAS.AI Palanro" class="h-full w-auto object-contain">
                     </span>
-                    <span class="font-black text-white">PAL-SIBAS</span>
-                    <span class="h-3 w-px bg-blue-400/50"></span>
-                    <span class="font-medium text-slate-200">Kel. Palanro, Kec. Mallusetasi</span>
+                    <span class="font-black text-white shrink-0">PAL-SIBAS</span>
+                    <span class="hidden sm:inline-block h-3 w-px bg-blue-400/50"></span>
+                    <span class="hidden sm:inline-block font-medium text-slate-200">Kel. Palanro, Kec. Mallusetasi</span>
                     <span class="h-3 w-px bg-blue-400/50"></span>
                     <span class="font-bold text-cyan-300">PKH, BPNT &amp; Beras CPP</span>
                 </div>
 
                 <!-- Headline Utama (Super Tajam & Jelas) -->
-                <h1 class="text-3xl font-black tracking-tight text-white sm:text-5xl lg:text-6xl leading-[1.12]"
+                <h1 class="text-2xl sm:text-5xl lg:text-6xl font-black tracking-tight text-white leading-[1.15] break-words"
                     style="text-shadow: 0 3px 14px rgba(0, 0, 0, 0.85);">
                     Prediksi Kelayakan <span class="text-rose-400 font-black">Bantuan Sosial</span> Rumah Warga Palanro
                 </h1>
 
                 <!-- Deskripsi Lead (Kontras Tinggi) -->
-                <p class="max-w-2xl text-base leading-relaxed text-slate-100 sm:text-lg font-medium"
+                <p class="max-w-2xl text-sm sm:text-lg leading-relaxed text-slate-100 font-medium"
                    style="text-shadow: 0 1px 6px rgba(0, 0, 0, 0.9);">
                     Platform evaluasi cerdas resmi Pemerintah Kelurahan Palanro yang menganalisis kelayakan calon penerima bansos (Program Keluarga Harapan / PKH, BPNT Sembako Kemensos, dan Bantuan Beras CPP) secara terukur, adil, dan transparan berdasarkan parameter fisik hunian di Kel. Palanro, Kec. Mallusetasi, Kab. Barru.
                 </p>
 
                 <!-- Tombol CTA -->
-                <div class="flex flex-wrap items-center gap-4 pt-1">
+                <div class="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4 pt-1 w-full sm:w-auto">
                     <a href="{{ route('prediksi') }}" 
-                       class="inline-flex items-center gap-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white border border-blue-400/50 px-6 py-3.5 text-sm font-extrabold shadow-xl shadow-blue-900/50 transition-all duration-200 hover:scale-[1.03] hover:shadow-cyan-500/25 cursor-pointer">
+                       class="inline-flex items-center justify-center gap-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white border border-blue-400/50 px-6 py-3.5 text-sm font-extrabold shadow-xl shadow-blue-900/50 transition-all duration-200 hover:scale-[1.03] hover:shadow-cyan-500/25 cursor-pointer w-full sm:w-auto">
                         <svg class="h-5 w-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M13 10V3L4 14h7v7l9-11h-7z" />
                         </svg>
@@ -102,7 +102,7 @@
                     </a>
 
                     <a href="#section-data-rumah" 
-                       class="inline-flex items-center gap-2 rounded-xl border border-white/25 bg-[#09153a]/90 hover:bg-[#0e2055] px-5 py-3.5 text-sm font-bold text-white shadow-md backdrop-blur-md transition-all hover:border-white/40 cursor-pointer">
+                       class="inline-flex items-center justify-center gap-2 rounded-xl border border-white/25 bg-[#09153a]/90 hover:bg-[#0e2055] px-5 py-3.5 text-sm font-bold text-white shadow-md backdrop-blur-md transition-all hover:border-white/40 cursor-pointer w-full sm:w-auto">
                         <svg class="h-5 w-5 text-slate-300" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 10h16M4 14h16M4 18h16" />
                         </svg>
@@ -111,24 +111,24 @@
                 </div>
 
                 <!-- Subgrid Statistik Kunci (Solid Dark Navy Cards) -->
-                <div class="grid grid-cols-3 gap-3 sm:gap-4 pt-5 border-t border-white/20">
-                    <div class="rounded-2xl p-3.5 sm:p-4 shadow-xl"
+                <div class="grid grid-cols-3 gap-2 sm:gap-4 pt-5 border-t border-white/20">
+                    <div class="rounded-xl sm:rounded-2xl p-2.5 sm:p-4 shadow-xl"
                          style="background: rgba(8, 18, 48, 0.90); backdrop-filter: blur(14px); border: 1px solid rgba(255, 255, 255, 0.18); box-shadow: 0 12px 28px -5px rgba(0, 0, 0, 0.65);">
-                        <div class="font-mono text-2xl font-black text-white sm:text-3xl" style="text-shadow: 0 2px 6px rgba(0,0,0,0.5);">{{ $totalRumah ?? 428 }}</div>
-                        <div class="text-xs font-semibold text-slate-200 mt-1">Rumah Disurvei</div>
-                        <div class="text-[10px] text-cyan-300 font-medium mt-0.5">5 Wilayah Lingkungan</div>
+                        <div class="font-mono text-xl sm:text-3xl font-black text-white" style="text-shadow: 0 2px 6px rgba(0,0,0,0.5);">{{ $totalRumah ?? 428 }}</div>
+                        <div class="text-[11px] sm:text-xs font-semibold text-slate-200 mt-1 truncate">Rumah Disurvei</div>
+                        <div class="text-[9px] sm:text-[10px] text-cyan-300 font-medium mt-0.5 truncate">5 Lingkungan</div>
                     </div>
-                    <div class="rounded-2xl p-3.5 sm:p-4 shadow-xl"
+                    <div class="rounded-xl sm:rounded-2xl p-2.5 sm:p-4 shadow-xl"
                          style="background: rgba(8, 18, 48, 0.90); backdrop-filter: blur(14px); border: 1px solid rgba(255, 255, 255, 0.18); box-shadow: 0 12px 28px -5px rgba(0, 0, 0, 0.65);">
-                        <div class="font-mono text-2xl font-black text-rose-400 sm:text-3xl" style="text-shadow: 0 2px 6px rgba(0,0,0,0.5);">{{ $totalRtlh ?? 89 }}</div>
-                        <div class="text-xs font-semibold text-slate-200 mt-1">Desil 1: Program PKH</div>
-                        <div class="text-[10px] text-rose-300 font-medium mt-0.5">Program Keluarga Harapan</div>
+                        <div class="font-mono text-xl sm:text-3xl font-black text-rose-400" style="text-shadow: 0 2px 6px rgba(0,0,0,0.5);">{{ $totalRtlh ?? 89 }}</div>
+                        <div class="text-[11px] sm:text-xs font-semibold text-slate-200 mt-1 truncate">Desil 1: PKH</div>
+                        <div class="text-[9px] sm:text-[10px] text-rose-300 font-medium mt-0.5 truncate">Prioritas Utama</div>
                     </div>
-                    <div class="rounded-2xl p-3.5 sm:p-4 shadow-xl"
+                    <div class="rounded-xl sm:rounded-2xl p-2.5 sm:p-4 shadow-xl"
                          style="background: rgba(8, 18, 48, 0.90); backdrop-filter: blur(14px); border: 1px solid rgba(255, 255, 255, 0.18); box-shadow: 0 12px 28px -5px rgba(0, 0, 0, 0.65);">
-                        <div class="font-mono text-2xl font-black text-emerald-400 sm:text-3xl" style="text-shadow: 0 2px 6px rgba(0,0,0,0.5);">{{ $akurasiPersen ?? '98.4' }}%</div>
-                        <div class="text-xs font-semibold text-slate-200 mt-1">Akurasi Penilaian AI</div>
-                        <div class="text-[10px] text-emerald-300 font-medium mt-0.5">Validasi Empiris Faktual</div>
+                        <div class="font-mono text-xl sm:text-3xl font-black text-emerald-400" style="text-shadow: 0 2px 6px rgba(0,0,0,0.5);">{{ $akurasiPersen ?? '98.4' }}%</div>
+                        <div class="text-[11px] sm:text-xs font-semibold text-slate-200 mt-1 truncate">Akurasi AI</div>
+                        <div class="text-[9px] sm:text-[10px] text-emerald-300 font-medium mt-0.5 truncate">Validasi Empiris</div>
                     </div>
                 </div>
 

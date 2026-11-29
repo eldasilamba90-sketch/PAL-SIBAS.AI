@@ -1,25 +1,25 @@
 <header class="sticky top-0 z-50 w-full border-b border-blue-900/60 bg-[#070f26]/95 shadow-lg shadow-black/25 backdrop-blur-xl transition-colors duration-200 print:hidden">
     <!-- Baris 1: Header Atas (Deep Navy, Logo, & Quick Actions) -->
     <div class="mx-auto max-w-7xl px-4 py-3 sm:px-6 lg:px-8">
-        <div class="flex items-center justify-between gap-4">
+        <div class="flex items-center justify-between gap-2 sm:gap-4">
             <!-- Sisi Kiri: Logo & Nama Branding Navy -->
-            <a href="{{ route('beranda') }}" class="group flex items-center gap-3.5 transition-transform hover:scale-[1.01]" id="brand-logo">
+            <a href="{{ route('beranda') }}" class="group flex items-center gap-2.5 sm:gap-3.5 transition-transform hover:scale-[1.01] shrink min-w-0" id="brand-logo">
                 <!-- Icon Logo Palanro AI -->
-                <div class="relative flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-xl bg-white border border-blue-600/40 p-1 shadow-md shadow-blue-900/30 ring-1 ring-white/20 transition-all duration-300 group-hover:scale-105 group-hover:border-blue-400">
+                <div class="relative flex h-9 w-9 sm:h-11 sm:w-11 flex-shrink-0 items-center justify-center rounded-xl bg-white border border-blue-600/40 p-1 shadow-md shadow-blue-900/30 ring-1 ring-white/20 transition-all duration-300 group-hover:scale-105 group-hover:border-blue-400">
                     <img src="{{ asset('images/logo-palanro-symbol.png') }}" alt="Logo PAL-SIBAS.AI Palanro" class="h-full w-auto object-contain drop-shadow-md">
                 </div>
 
                 <!-- Text Branding Clean Navy -->
-                <div class="flex flex-col">
-                    <div class="flex items-center gap-2">
-                        <span class="text-xl font-black tracking-tight text-white whitespace-nowrap">
+                <div class="flex flex-col min-w-0">
+                    <div class="flex items-center gap-1.5 sm:gap-2">
+                        <span class="text-base sm:text-xl font-black tracking-tight text-white whitespace-nowrap">
                             PAL-SIBAS<span class="text-white">.AI</span>
                         </span>
-                        <span class="inline-flex items-center rounded-full bg-blue-900/60 border border-blue-700/80 px-2 py-0.5 text-[10px] font-bold tracking-wider text-white whitespace-nowrap uppercase">
+                        <span class="inline-flex items-center rounded-full bg-blue-900/60 border border-blue-700/80 px-1.5 sm:px-2 py-0.5 text-[9px] sm:text-[10px] font-bold tracking-wider text-white whitespace-nowrap uppercase">
                             Palanro
                         </span>
                     </div>
-                    <p class="text-[11px] font-medium text-slate-300 whitespace-nowrap">
+                    <p class="hidden sm:block text-[11px] font-medium text-slate-300 whitespace-nowrap">
                         Prediksi Kelayakan <span class="text-white font-semibold">Bantuan Sosial</span> Rumah Warga
                     </p>
                 </div>
