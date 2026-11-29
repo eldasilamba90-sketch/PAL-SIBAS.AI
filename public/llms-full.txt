@@ -1,0 +1,90 @@
+# PAL-SIBAS.AI — Dokumentasi Lengkap Sistem (LLMs Full Context)
+
+## 1. Identitas Instansi & Wilayah
+- Nama Sistem: PAL-SIBAS.AI (Palanro Sistem Informasi & Bantuan Sosial Berbasis AI)
+- Instansi Pembina: Pemerintah Kelurahan Palanro, Kecamatan Mallusetasi, Kabupaten Barru, Sulawesi Selatan 90753
+- Alamat Kantor: Jl. Andi Bau Massepe, Kelurahan Palanro, Kecamatan Mallusetasi, Kabupaten Barru
+- Layanan Utama: Evaluasi digital & objektif kelayakan bantuan sosial hunian keluarga pra-sejahtera berbasis citra faktual dan model statistik.
+
+## 2. Arsitektur Dual-Model AI
+Sistem PAL-SIBAS.AI menggunakan pendekatan Dual-Model AI untuk membedakan persepsi visual dengan inferensi skoring:
+
+### Model 1: Mata / Vision (YOLO11n-cls / YOLOv8s-worldv2)
+- Arsitektur: YOLO11n-cls hasil pelatihan transfer learning dataset Palanro (`storage/app/models/yolo11n_palanro_best.pt` atau `best.pt`).
+- Fallback Model: YOLOv8s-worldv2 zero-shot open-vocabulary jika bobot kustom lokal belum selesai ditraining.
+- Fungsi Utama:
+  1. Validasi Keaslian: Memverifikasi apakah citra yang diunggah benar-benar bagian fisik rumah vs bukan rumah (kendaraan, hewan, pemandangan, dll).
+  2. Ekstraksi Skor Fisik: Mendeteksi kondisi pada 4 sudut pandang rumah (Depan, Samping Kiri, Samping Kanan, Belakang) dengan tingkatan nilai: 25 poin (Rusak Berat), 15 poin (Rusak Sedang), dan 0 poin (Kokoh/Permanen).
+
+### Model 2: Otak / Skoring (Regresi Linear Berganda OLS)
+- Arsitektur: Ordinary Least Squares (OLS) Multiple Linear Regression aktif (#101, R²=94.8%).
+- Formula Dasar: Total Skor = β0 + (β1 × Skor_Depan) + (β2 × Skor_Kiri) + (β3 × Skor_Kanan) + (β4 × Skor_Belakang).
+- Rentang Nilai: 0 hingga 100 poin (Skor Kerentanan). Semakin tinggi skor, semakin rentan kondisi hunian dan semakin mendesak menerima bantuan.
+
+## 3. Indikator Penilaian 4 Sisi Rumah
+Penetapan bobot standar pada 4 sisi rumah:
+
+### A. Kondisi Depan Rumah
+- Rusak Berat / Dinding Anyaman Lapuk / Seng Berkarat Robek: +25 Poin
+- Rusak Sedang / Dinding Papan Tambalan Semi-Permanen: +15 Poin
+- Kokoh / Tembok Plesteran Rapi & Permanen: +0 Poin
+
+### B. Kondisi Samping Kiri
+- Rusak Berat / Kayu Lapuk / Dinding Terbuka: +25 Poin
+- Rusak Sedang / Dinding Papan Tambalan / Seng Sederhana: +15 Poin
+- Kokoh / Dinding Plesteran Bata Permanen: +0 Poin
+
+### C. Kondisi Samping Kanan
+- Rusak Berat / Struktur Retak Parah / Miring Lapuk: +25 Poin
+- Rusak Sedang / Dinding Papan Sederhana: +15 Poin
+- Kokoh / Dinding Plesteran Bata Permanen: +0 Poin
+
+### D. Kondisi Belakang Rumah
+- Rusak Berat / Lapuk / Terbuka Tanpa Dinding Pengaman: +25 Poin
+- Rusak Sedang / Dinding Papan / Seng Semi-Permanen: +15 Poin
+- Kokoh / Dinding Plesteran Bata Permanen: +0 Poin
+
+## 4. Klasifikasi Desil & Program Bantuan Sosial Resmi
+Dikelola terpusat oleh Admin Kelurahan Palanro dan diselaraskan dengan data DTKS / P3KE:
+
+- **Desil 1 (Sangat Miskin / Skor ≥ 75)**
+  - Program: Bantuan Pangan Beras CPP (Cadangan Pangan Pemerintah)
+  - Alokasi: 10 Kg Beras / Bulan
+  - Lembaga Penyalur: Bapanas / Bulog
+  - Dasar Hukum: Perpres No. 125/2022 & Keputusan Kepala Bapanas RI
+
+- **Desil 2 (Miskin / Skor 50 – 74)**
+  - Program: Bantuan Pangan Non Tunai (BPNT / Program Sembako)
+  - Alokasi: Paket Sembako / Bulan (Rp 200.000 / bulan)
+  - Lembaga Penyalur: Kementerian Sosial RI
+  - Dasar Hukum: Permensos RI No. 20 Tahun 2019
+
+- **Desil 3 (Hampir Miskin / Skor 25 – 49)**
+  - Program: Program Keluarga Harapan (Bansos PKH)
+  - Alokasi: Dana Tunai Bertahap / Triwulan
+  - Lembaga Penyalur: Kementerian Sosial RI
+  - Dasar Hukum: UU No. 11 Tahun 2009 & Kepmensos No. 146/HUK/2020
+
+- **Non-Desil (Mampu / Skor < 25)**
+  - Tidak memenuhi kriteria penerima bantuan sosial hunian.
+
+## 5. Berkas Resmi Wajib Penerima Bansos
+Sesuai Permensos dan verifikasi faktual lapangan:
+1. **KTP Elektronik (e-KTP)**: Wajib mutlak untuk validasi identitas NIK kependudukan Kelurahan Palanro.
+2. **Kartu Keluarga (KK)**: Wajib untuk verifikasi Nomor KK dan jumlah tanggungan keluarga.
+3. **Bukti Penguasaan Tanah (SHM / Girik / SKPT)**: Dokumen kepemilikan/penguasaan lahan sah (wajib untuk usulan bantuan RTLH/Bedah Rumah).
+4. **Foto Faktual 4 Sisi Rumah**: Foto asli tampak Depan, Samping Kiri, Samping Kanan, dan Belakang hasil survei petugas atau unggahan mandiri warga.
+
+## 6. Kebijakan Privasi Publik & Keamanan
+- Penyamaran NIK: Setiap NIK warga yang ditampilkan pada katalog publik (`/data-rumah` dan `/data-rumah/detail/{id}`) disamarkan secara otomatis (contoh: `731102******0001`) demi mematuhi UU Pelindungan Data Pribadi (UU PDP).
+- Batasan Akses: Panel administrasi (`/admin`), modul audit, dan berkas identitas mentah (`/storage/ktp/`, `/storage/berkas_kk/`, `/storage/berkas_tanah/`) dilindungi autentikasi dan diblokir dari bot crawler melalui `/robots.txt`.
+
+## 7. Tautan & Sumber Daya Teknis
+- [Beranda](/)
+- [Uji Prediksi AI](/prediksi)
+- [Data Rumah Warga](/data-rumah)
+- [Kriteria & Regulasi](/kriteria)
+- [Robots.txt](/robots.txt)
+- [LLMs Summary](/llms.txt)
+- [SEO JSON Manifest](/seo.json)
+- [Sitemap XML](/sitemap.xml)

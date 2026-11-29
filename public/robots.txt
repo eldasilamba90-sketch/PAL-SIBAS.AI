@@ -1,0 +1,22 @@
+User-agent: *
+Allow: /
+Allow: /prediksi
+Allow: /data-rumah
+Allow: /data-rumah/detail/
+Allow: /kriteria
+Allow: /sitemap.xml
+Allow: /llms.txt
+Allow: /llms-full.txt
+Allow: /seo.json
+
+Disallow: /admin
+Disallow: /admin/
+Disallow: /login
+Disallow: /forgot-password
+Disallow: /verify-otp
+Disallow: /reset-password
+Disallow: /storage/ktp/
+Disallow: /storage/berkas_kk/
+Disallow: /storage/berkas_tanah/
+
+Sitemap: /sitemap.xml

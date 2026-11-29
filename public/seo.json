@@ -1,0 +1,71 @@
+﻿{
+    "@context": "https://schema.org",
+    "@type": "GovernmentService",
+    "name": "PAL-SIBAS.AI - Sistem Prediksi Kelayakan Bantuan Sosial Kelurahan Palanro",
+    "url": "http://127.0.0.1:8000",
+    "serviceType": "Evaluasi Kelayakan Bantuan Sosial Hunian Warga (Beras CPP, BPNT, PKH)",
+    "provider": {
+        "@type": "GovernmentOrganization",
+        "name": "Pemerintah Kelurahan Palanro",
+        "address": {
+            "@type": "PostalAddress",
+            "streetAddress": "Jl. Andi Bau Massepe, Kel. Palanro",
+            "addressLocality": "Kecamatan Mallusetasi, Kabupaten Barru",
+            "addressRegion": "Sulawesi Selatan",
+            "postalCode": "90753",
+            "addressCountry": "ID"
+        }
+    },
+    "ai_pipeline": {
+        "vision_model": "YOLO11n-cls (best.pt)",
+        "fallback_vision_model": "YOLOv8s-worldv2",
+        "scoring_model": "Multiple Linear Regression (OLS)",
+        "active_ols_model_id": 101,
+        "active_ols_r_squared": 0.948
+    },
+    "statistics": {
+        "total_rumah_terdata": 11
+    },
+    "public_endpoints": {
+        "beranda": "http://127.0.0.1:8000/",
+        "prediksi": "http://127.0.0.1:8000/prediksi",
+        "data_rumah": "http://127.0.0.1:8000/data-rumah",
+        "kriteria": "http://127.0.0.1:8000/kriteria",
+        "sitemap_xml": "http://127.0.0.1:8000/sitemap.xml",
+        "robots_txt": "http://127.0.0.1:8000/robots.txt",
+        "llms_txt": "http://127.0.0.1:8000/llms.txt",
+        "llms_full_txt": "http://127.0.0.1:8000/llms-full.txt"
+    },
+    "regulasi_desil": [
+        {
+            "kode_desil": "desil_1",
+            "badge_desil": "Desil 1 (Skor â¥ 75)",
+            "lembaga": "Bapanas / Bulog",
+            "judul": "Desil 1: Bantuan Pangan Beras CPP (Cadangan Pangan Pemerintah)",
+            "label_alokasi": "Alokasi Bantuan",
+            "nilai_alokasi": "10 Kg Beras",
+            "satuan_alokasi": "/ Bulan",
+            "dasar_hukum": "Perpres No. 125/2022 & Bapanas RI"
+        },
+        {
+            "kode_desil": "desil_2",
+            "badge_desil": "Desil 2 (Skor 50 â 74)",
+            "lembaga": "Kemensos RI",
+            "judul": "Desil 2: Bantuan Pangan Non Tunai (BPNT / Sembako)",
+            "label_alokasi": "Penyaluran Rutin",
+            "nilai_alokasi": "Paket Sembako",
+            "satuan_alokasi": "/ Bulan",
+            "dasar_hukum": "Permensos RI No. 20 Tahun 2019"
+        },
+        {
+            "kode_desil": "desil_3",
+            "badge_desil": "Desil 3 (Skor 25 â 49)",
+            "lembaga": "Kemensos RI",
+            "judul": "Desil 3: Program Keluarga Harapan (Bansos PKH)",
+            "label_alokasi": "Penyaluran Bertahap",
+            "nilai_alokasi": "Dana Tunai",
+            "satuan_alokasi": "/ Triwulan",
+            "dasar_hukum": "UU No. 11/2009 & Kepmensos No. 146/2020"
+        }
+    ]
+}

@@ -1,0 +1,21 @@
+# PAL-SIBAS.AI — Sistem Informasi & Prediksi Bansos Rumah Kelurahan Palanro
+
+> Platform publik Pemerintah Kelurahan Palanro, Kecamatan Mallusetasi, Kabupaten Barru, Sulawesi Selatan untuk evaluasi kelayakan bantuan sosial (Beras CPP, BPNT, PKH) menggunakan Dual-Model AI (YOLOv8s-worldv2 / YOLO11n-cls + Regresi Linear OLS).
+
+## Core Pages
+
+- [Beranda](/): Ringkasan sistem, statistik warga tersurvei, dan akses cepat layanan bansos Kelurahan Palanro.
+- [Form Prediksi Bansos AI](/prediksi): Uji kelayakan berbasis multi-foto 1-4 sisi rumah (Depan, Samping Kiri, Samping Kanan, Belakang) dan kalkulasi Desil otomatis.
+- [Data Rumah Warga](/data-rumah): Rekapitulasi survei lapangan hunian warga di 4 RW Kelurahan Palanro (NIK disamarkan untuk perlindungan privasi).
+- [Kriteria & Regulasi](/kriteria): Rincian 4 indikator fisik hunian, klasifikasi Desil 1-3, dasar hukum resmi, serta 4 Berkas Resmi Wajib.
+
+## System Architecture
+
+- Dual-Model AI Pipeline: Model 1 Vision (YOLO11n-cls best.pt / YOLOv8s-worldv2 zero-shot fallback) memvalidasi keaslian foto rumah dan mendeteksi kondisi fisik 4 sisi (25 Rusak Berat, 15 Rusak Sedang, 0 Kokoh). Model 2 Skoring (Regresi Linear Berganda OLS) mengakumulasi skor kerentanan 0-100 dan menetapkan Desil kemiskinan.
+- Klasifikasi Desil: Desil 1 (Skor ≥ 75, Bantuan Beras CPP 10kg Bapanas/Bulog), Desil 2 (Skor 50-74, Sembako BPNT Kemensos), Desil 3 (Skor 25-49, PKH Tunai Kemensos).
+
+## Optional
+
+- [LLMs Full Context](/llms-full.txt): Dokumentasi komprehensif arsitektur model, bobot indikator 4 sisi, regulasi Desil, berkas resmi wajib, dan data sistem.
+- [SEO & Schema JSON](/seo.json): Metadata JSON terstruktur Schema.org GovernmentService untuk mesin pencari dan agen AI.
+- [Sitemap XML](/sitemap.xml): Peta seluruh tautan publik termasuk halaman detail rumah warga.
