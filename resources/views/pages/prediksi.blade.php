@@ -348,6 +348,7 @@
                         <!-- Dropzone Box -->
                         <div id="p-tahap2-upload-box" class="relative group mt-3 rounded-xl border border-blue-200/80 bg-white p-4 text-center cursor-pointer hover:border-blue-600 hover:shadow-md transition-all">
                             <input type="file" id="p-tahap2-foto-input" accept="image/jpeg,image/png,image/webp,image/jpg" multiple class="hidden">
+                            <input type="file" id="p-camera-fallback-input" accept="image/*" capture="environment" class="hidden">
                             
                             <!-- State 1: Placeholder Sebelum Foto Dipilih -->
                             <div id="p-tahap2-upload-placeholder" class="py-2 flex flex-col items-center justify-center">
@@ -358,22 +359,38 @@
                                 </div>
                                 <span class="text-xs font-bold text-slate-800">Klik atau Tarik Foto-Foto Rumah ke Sini</span>
                                 <span class="text-[10px] text-slate-500 mt-0.5">Bisa pilih lebih dari 1 foto sekaligus (Tampak Depan, Samping Kiri/Kanan, Belakang) — Format JPG, PNG, WEBP</span>
+
+                                <div class="mt-3 flex flex-wrap items-center justify-center gap-2">
+                                    <span class="inline-flex items-center gap-1.5 rounded-xl border border-blue-200 bg-blue-50 px-3 py-1.5 text-[11px] font-bold text-blue-900">
+                                        <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" /></svg>
+                                        <span>Pilih dari Galeri</span>
+                                    </span>
+                                    <button type="button" id="btn-p-tahap2-camera" class="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 px-3.5 py-1.5 text-[11px] font-bold text-white shadow-xs transition-all cursor-pointer active:scale-95">
+                                        <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
+                                        <span>Buka Kamera</span>
+                                    </button>
+                                </div>
                             </div>
 
                             <!-- State 2: Preview Multi-Foto Grid & Status -->
                             <div id="p-tahap2-upload-preview-wrap" class="hidden text-left space-y-3">
-                                <div class="flex items-center justify-between pb-2 border-b border-slate-100">
+                                <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-100">
                                     <div class="flex items-center gap-2">
                                         <span id="p-scan-status-text" class="text-xs font-bold text-slate-800">Foto Hunian Terverifikasi</span>
                                         <span id="p-foto-count-badge" class="rounded-md bg-blue-100 text-blue-900 px-2 py-0.5 text-[10px] font-bold">1 Foto</span>
                                     </div>
                                     <div class="flex items-center gap-2">
-                                        <button type="button" id="btn-p-tahap2-add-foto" class="text-[10px] font-bold text-blue-700 hover:text-blue-900 hover:underline flex items-center gap-1">
+                                        <button type="button" id="btn-p-tahap2-camera-add" class="text-[10px] font-bold text-emerald-700 hover:text-emerald-900 hover:underline flex items-center gap-1 cursor-pointer">
+                                            <svg class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                                            Kamera
+                                        </button>
+                                        <span class="text-slate-300">|</span>
+                                        <button type="button" id="btn-p-tahap2-add-foto" class="text-[10px] font-bold text-blue-700 hover:text-blue-900 hover:underline flex items-center gap-1 cursor-pointer">
                                             <svg class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/></svg>
                                             Tambah Foto
                                         </button>
                                         <span class="text-slate-300">|</span>
-                                        <button type="button" id="btn-p-tahap2-remove-foto" class="text-[10px] font-bold text-rose-600 hover:text-rose-800 hover:underline">
+                                        <button type="button" id="btn-p-tahap2-remove-foto" class="text-[10px] font-bold text-rose-600 hover:text-rose-800 hover:underline cursor-pointer">
                                             Hapus Semua
                                         </button>
                                     </div>
@@ -622,6 +639,10 @@
                                 </span>
                                 <span class="text-xs font-bold text-slate-700">Pilih atau Seret Foto Rumah Warga</span>
                                 <span class="text-[10px] text-slate-500 mt-0.5">Dokumentasi kondisi dinding, atap, atau lantai lapangan</span>
+                                <button type="button" id="btn-p-kanan-camera" class="mt-2 inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 px-3 py-1.5 text-[11px] font-bold text-white shadow-xs transition-all cursor-pointer active:scale-95">
+                                    <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                                    <span>Ambil dari Kamera</span>
+                                </button>
                             </div>
 
                             <!-- Preview View (When Photo Selected) -->
@@ -963,6 +984,52 @@
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
                     </svg>
                     <span>Cetak Berita Acara</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================================================= -->
+    <!-- MODAL KAMERA LANGSUNG (WEBRTC / MOBILE CAMERA)                                            -->
+    <!-- ========================================================================================= -->
+    <div id="p-camera-modal" class="fixed inset-0 z-[9999] hidden items-center justify-center p-3 sm:p-4 bg-slate-950/85 backdrop-blur-sm print:hidden">
+        <div class="relative w-full max-w-lg rounded-3xl bg-slate-900 border border-slate-700/80 shadow-2xl overflow-hidden text-white">
+            <div class="flex items-center justify-between px-4 py-3 border-b border-slate-800">
+                <div class="flex items-center gap-2.5">
+                    <span class="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-600 text-white">
+                        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                    </span>
+                    <div>
+                        <h3 class="text-xs sm:text-sm font-bold text-white">Kamera Survei Fisik Rumah</h3>
+                        <p class="text-[10px] text-slate-400">Arahkan kamera ke dinding, lantai, atau tampak rumah warga</p>
+                    </div>
+                </div>
+                <button type="button" id="btn-p-camera-close" class="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white transition-colors cursor-pointer" title="Tutup Kamera">
+                    <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+
+            <div class="relative bg-black aspect-[4/3] w-full overflow-hidden flex items-center justify-center">
+                <video id="p-camera-video" autoplay playsinline muted class="h-full w-full object-cover"></video>
+                <canvas id="p-camera-canvas" class="hidden"></canvas>
+                <div class="pointer-events-none absolute inset-4 border border-dashed border-cyan-400/40 rounded-2xl"></div>
+                <div id="p-camera-loading" class="absolute inset-0 flex flex-col items-center justify-center bg-slate-950/80 text-xs text-slate-300 gap-2">
+                    <div class="h-6 w-6 animate-spin rounded-full border-2 border-emerald-400 border-t-transparent"></div>
+                    <span>Mengakses kamera perangkat...</span>
+                </div>
+            </div>
+
+            <div class="flex items-center justify-between gap-2 px-4 py-3.5 bg-slate-900 border-t border-slate-800">
+                <button type="button" id="btn-p-camera-switch" class="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-800 hover:bg-slate-700 px-3 py-2 text-xs font-semibold text-slate-200 transition-all cursor-pointer">
+                    <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+                    <span class="hidden sm:inline">Putar Kamera</span>
+                </button>
+                <button type="button" id="btn-p-camera-capture" class="flex-1 inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 px-4 py-2.5 text-xs font-extrabold text-white shadow-lg shadow-emerald-900/40 transition-all active:scale-95 cursor-pointer">
+                    <span class="h-3 w-3 rounded-full bg-white ring-2 ring-emerald-300"></span>
+                    <span>Ambil Foto</span>
+                </button>
+                <button type="button" id="btn-p-camera-cancel" class="inline-flex items-center justify-center rounded-xl border border-slate-700 bg-slate-800 hover:bg-rose-900/60 hover:border-rose-700 px-3 py-2 text-xs font-semibold text-slate-300 hover:text-white transition-all cursor-pointer">
+                    Batal
                 </button>
             </div>
         </div>
@@ -2002,7 +2069,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         uploadBoxTahap2.addEventListener('click', (e) => {
             if (e.target === tahap2FotoInput) return;
-            if (e.target.closest('#btn-p-tahap2-remove-foto') || e.target.closest('#btn-p-tahap2-add-foto')) return;
+            if (e.target.closest('#btn-p-tahap2-remove-foto') || e.target.closest('#btn-p-tahap2-add-foto') || e.target.closest('#btn-p-tahap2-camera') || e.target.closest('#btn-p-tahap2-camera-add')) return;
             tahap2FotoInput.value = '';
             tahap2FotoInput.click();
         });
@@ -2051,7 +2118,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         uploadBoxKanan.addEventListener('click', (e) => {
             if (e.target === fotoInput) return;
-            if (e.target.closest('#btn-p-remove-foto')) return;
+            if (e.target.closest('#btn-p-remove-foto') || e.target.closest('#btn-p-kanan-camera')) return;
             fotoInput.value = '';
             fotoInput.click();
         });
@@ -2391,6 +2458,129 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         });
     }
+
+    // =========================================================================
+    // AKSES KAMERA LANGSUNG (WebRTC + Fallback Native Camera Mobile)
+    // =========================================================================
+    const cameraModal = document.getElementById('p-camera-modal');
+    const cameraVideo = document.getElementById('p-camera-video');
+    const cameraCanvas = document.getElementById('p-camera-canvas');
+    const cameraLoading = document.getElementById('p-camera-loading');
+    const cameraFallbackInput = document.getElementById('p-camera-fallback-input');
+    const btnCameraClose = document.getElementById('btn-p-camera-close');
+    const btnCameraCancel = document.getElementById('btn-p-camera-cancel');
+    const btnCameraSwitch = document.getElementById('btn-p-camera-switch');
+    const btnCameraCapture = document.getElementById('btn-p-camera-capture');
+    let activeCameraStream = null;
+    let currentFacingMode = 'environment';
+
+    function stopCameraStream() {
+        if (activeCameraStream) {
+            activeCameraStream.getTracks().forEach(track => track.stop());
+            activeCameraStream = null;
+        }
+        if (cameraVideo) {
+            cameraVideo.srcObject = null;
+        }
+    }
+
+    function closeCameraModal() {
+        stopCameraStream();
+        if (cameraModal) {
+            cameraModal.classList.add('hidden');
+            cameraModal.classList.remove('flex');
+        }
+    }
+
+    async function startCameraStream() {
+        stopCameraStream();
+        if (cameraLoading) cameraLoading.classList.remove('hidden');
+
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            closeCameraModal();
+            if (cameraFallbackInput) {
+                cameraFallbackInput.value = '';
+                cameraFallbackInput.click();
+            }
+            return;
+        }
+
+        try {
+            const stream = await navigator.mediaDevices.getUserMedia({
+                video: { facingMode: { ideal: currentFacingMode }, width: { ideal: 1280 }, height: { ideal: 960 } },
+                audio: false
+            });
+            activeCameraStream = stream;
+            if (cameraVideo) {
+                cameraVideo.srcObject = stream;
+                await cameraVideo.play();
+            }
+            if (cameraLoading) cameraLoading.classList.add('hidden');
+        } catch (err) {
+            console.warn('WebRTC camera unavailable, falling back to native input:', err);
+            closeCameraModal();
+            if (cameraFallbackInput) {
+                cameraFallbackInput.value = '';
+                cameraFallbackInput.click();
+            } else if (window.triggerToast) {
+                triggerToast('Izin kamera ditolak atau tidak tersedia pada perangkat ini.', 'warning');
+            }
+        }
+    }
+
+    function openCameraModal(e) {
+        if (e) {
+            e.preventDefault();
+            e.stopPropagation();
+        }
+        if (!cameraModal) return;
+        cameraModal.classList.remove('hidden');
+        cameraModal.classList.add('flex');
+        startCameraStream();
+    }
+
+    ['btn-p-tahap2-camera', 'btn-p-tahap2-camera-add', 'btn-p-kanan-camera'].forEach(id => {
+        const btn = document.getElementById(id);
+        if (btn) btn.addEventListener('click', openCameraModal);
+    });
+
+    if (btnCameraClose) btnCameraClose.addEventListener('click', closeCameraModal);
+    if (btnCameraCancel) btnCameraCancel.addEventListener('click', closeCameraModal);
+
+    if (btnCameraSwitch) {
+        btnCameraSwitch.addEventListener('click', () => {
+            currentFacingMode = currentFacingMode === 'environment' ? 'user' : 'environment';
+            startCameraStream();
+        });
+    }
+
+    if (btnCameraCapture) {
+        btnCameraCapture.addEventListener('click', () => {
+            if (!cameraVideo || !cameraCanvas || !cameraVideo.videoWidth) return;
+            cameraCanvas.width = cameraVideo.videoWidth;
+            cameraCanvas.height = cameraVideo.videoHeight;
+            const ctx = cameraCanvas.getContext('2d');
+            ctx.drawImage(cameraVideo, 0, 0, cameraCanvas.width, cameraCanvas.height);
+
+            cameraCanvas.toBlob((blob) => {
+                if (!blob) return;
+                const fileName = `kamera-rumah-${Date.now()}.jpg`;
+                const capturedFile = new File([blob], fileName, { type: 'image/jpeg' });
+                closeCameraModal();
+                processUploadedFiles([capturedFile]);
+            }, 'image/jpeg', 0.92);
+        });
+    }
+
+    if (cameraFallbackInput) {
+        cameraFallbackInput.addEventListener('change', (e) => {
+            if (e.target.files && e.target.files.length > 0) {
+                processUploadedFiles(e.target.files);
+            }
+        });
+    }
+
+    window.addEventListener('beforeunload', stopCameraStream);
 
     // Inisialisasi awal saat halaman dibuka
     calculateLinearRegression();
