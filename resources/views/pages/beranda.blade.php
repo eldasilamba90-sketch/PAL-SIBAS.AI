@@ -65,7 +65,7 @@
         <div class="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-10">
             
             <!-- Hero Left Content (7 Kolom) -->
-            <div class="space-y-6 text-left lg:col-span-7">
+            <div class="space-y-6 text-left lg:col-span-7 min-w-0">
                 
                 <!-- Pill Badge Solid Navy -->
                 <div class="inline-flex flex-wrap items-center gap-2 rounded-2xl sm:rounded-full border border-blue-400/40 bg-[#09153a]/90 px-3 py-1.5 sm:px-4 text-[11px] sm:text-xs font-bold text-white shadow-lg backdrop-blur-md max-w-full">
@@ -135,7 +135,7 @@
             </div>
 
             <!-- Hero Right: Interactive Visual Assessment Card (5 Kolom, Bebas Tumpang Tindih!) -->
-            <div class="lg:col-span-5">
+            <div class="lg:col-span-5 min-w-0">
                 
                 <!-- Single Cohesive Card Container (Tidak Tumpang Tindih) -->
                 <div class="overflow-hidden rounded-3xl border border-slate-200/90 bg-white p-5 sm:p-6 shadow-2xl shadow-black/50 text-slate-900 transition-all duration-300">
@@ -313,7 +313,7 @@
 <!-- ========================================== -->
 <!-- 2. SECTION DATA RUMAH WARGA                -->
 <!-- ========================================== -->
-<section id="section-data-rumah" class="relative w-full border-t border-slate-200/90 bg-slate-50 py-16 lg:py-24">
+<section id="section-data-rumah" class="relative w-full overflow-hidden border-t border-slate-200/90 bg-slate-50 py-16 lg:py-24">
     <!-- Ambient Background Accents -->
     <div class="pointer-events-none absolute inset-0 overflow-hidden">
         <div class="absolute top-1/3 -right-24 h-[500px] w-[500px] rounded-full bg-blue-900/60/20 blur-[140px]"></div>
@@ -412,7 +412,7 @@
                 <div class="flex flex-wrap items-center gap-2.5">
                     <!-- Filter Lingkungan -->
                     <select id="filter-rumah-lingkungan" 
-                            class="rounded-xl border border-slate-300 bg-slate-50/70 px-3.5 py-2.5 text-xs font-semibold text-slate-700 focus:border-blue-900 focus:bg-white focus:outline-none transition-all">
+                            class="w-full sm:w-auto max-w-full rounded-xl border border-slate-300 bg-slate-50/70 px-3.5 py-2.5 text-xs font-semibold text-slate-700 focus:border-blue-900 focus:bg-white focus:outline-none transition-all">
                         <option value="Semua">Semua Lingkungan (Kec. Mallusetasi)</option>
                         @foreach($lingkunganList as $lingk)
                             <option value="{{ $lingk }}">Lingkungan {{ $lingk }}</option>
@@ -421,7 +421,7 @@
 
                     <!-- Filter Status Desil -->
                     <select id="filter-rumah-status" 
-                            class="rounded-xl border border-slate-300 bg-slate-50/70 px-3.5 py-2.5 text-xs font-semibold text-slate-700 focus:border-cyan-400 focus:bg-white focus:outline-none transition-all">
+                            class="w-full sm:w-auto max-w-full rounded-xl border border-slate-300 bg-slate-50/70 px-3.5 py-2.5 text-xs font-semibold text-slate-700 focus:border-cyan-400 focus:bg-white focus:outline-none transition-all">
                         <option value="Semua">Semua Status Desil</option>
                         <option value="Desil 1 (RTLH)">Desil 1: Program PKH</option>
                         <option value="Desil 2 - 3 (Bansos)">Desil 2 - 3: BPNT / Beras CPP</option>
@@ -430,7 +430,7 @@
 
                     <!-- Export CSV Button -->
                     <button type="button" id="btn-export-csv" 
-                            class="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-xs font-bold text-slate-700 shadow-xs hover:bg-slate-50 transition-all">
+                            class="w-full sm:w-auto justify-center inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-xs font-bold text-slate-700 shadow-xs hover:bg-slate-50 transition-all">
                         <svg class="h-3.5 w-3.5 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                         </svg>
@@ -634,7 +634,7 @@
 <!-- ========================================== -->
 <!-- 3. SECTION KRITERIA & REGULASI BANSOS      -->
 <!-- ========================================== -->
-<section id="section-kriteria-regulasi" class="relative w-full border-t border-slate-200/90 bg-white py-16 lg:py-24">
+<section id="section-kriteria-regulasi" class="relative w-full overflow-hidden border-t border-slate-200/90 bg-white py-16 lg:py-24">
     <!-- Ambient Glow Effects -->
     <div class="pointer-events-none absolute inset-0 overflow-hidden">
         <div class="absolute -top-24 left-1/4 h-[500px] w-[500px] rounded-full bg-blue-900/60/20 blur-[130px]"></div>

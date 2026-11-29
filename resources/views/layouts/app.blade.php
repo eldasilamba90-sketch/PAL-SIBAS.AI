@@ -35,9 +35,9 @@
         }
         html, body {
             overflow-x: hidden !important;
+            overflow-x: clip !important;
             max-width: 100% !important;
             width: 100% !important;
-            position: relative;
             margin: 0;
             padding: 0;
         }
@@ -257,12 +257,12 @@
         <div class="absolute -bottom-40 left-1/3 h-[500px] w-[500px] rounded-full bg-indigo-600/10 blur-[140px]"></div>
     </div>
 
-    <div class="relative z-10 flex min-h-screen w-full max-w-full flex-col justify-between overflow-x-hidden">
+    <div class="relative z-10 flex min-h-screen w-full max-w-full flex-col justify-between overflow-x-clip">
         <!-- Navigation Component (Navy Blue Style) -->
         @include('layouts.navigation')
 
         <!-- Main Content Area -->
-        <main class="flex-grow w-full max-w-full overflow-x-hidden">
+        <main class="flex-grow w-full max-w-full overflow-x-clip">
             @yield('content')
         </main>
 
