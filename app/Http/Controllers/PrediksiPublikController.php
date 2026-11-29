@@ -494,6 +494,10 @@ class PrediksiPublikController extends Controller
             ],
         ];
 
+        $protoPath = config_path('palanro_gd_prototypes.json');
+        $protoData = file_exists($protoPath) ? json_decode(file_get_contents($protoPath), true) : null;
+        $prototypes = $protoData['prototypes'] ?? [];
+
         $results = [];
         foreach ($fullPaths as $idx => $path) {
             $raw = @file_get_contents($path);
@@ -508,22 +512,27 @@ class PrediksiPublikController extends Controller
 
             $origW = imagesx($src);
             $origH = imagesy($src);
-            $w = 120;
-            $h = 90;
+            $w = 96;
+            $h = 72;
             $thumb = imagecreatetruecolor($w, $h);
             imagecopyresampled($thumb, $src, 0, 0, 0, 0, $w, $h, max(1, $origW), max(1, $origH));
             imagedestroy($src);
 
             $total = $w * $h;
+            $sumR = 0.0;
+            $sumG = 0.0;
+            $sumB = 0.0;
             $sumLum = 0.0;
             $sumLumSq = 0.0;
             $edgeCount = 0;
             $darkCount = 0;
             $warmWoodCount = 0;
             $neutralLightCount = 0;
-            $prevLum = [];
+            $greenCount = 0;
+            $prevRow = [];
 
             for ($y = 0; $y < $h; $y++) {
+                $prevX = 0.0;
                 for ($x = 0; $x < $w; $x++) {
                     $rgb = imagecolorat($thumb, $x, $y);
                     $r = ($rgb >> 16) & 0xFF;
@@ -531,9 +540,13 @@ class PrediksiPublikController extends Controller
                     $b = $rgb & 0xFF;
                     $lum = 0.299 * $r + 0.587 * $g + 0.114 * $b;
 
+                    $sumR += $r;
+                    $sumG += $g;
+                    $sumB += $b;
                     $sumLum += $lum;
                     $sumLumSq += $lum * $lum;
-                    if ($lum < 40) {
+
+                    if ($lum < 45) {
                         $darkCount++;
                     }
                     if ($r > $g + 8 && $g >= $b && $r > 55 && $r < 215 && ($r - $b) > 20) {
@@ -544,11 +557,18 @@ class PrediksiPublikController extends Controller
                     if ($lum > 115 && ($maxC - $minC) < 35) {
                         $neutralLightCount++;
                     }
+                    if ($g > $r + 10 && $g > $b + 10) {
+                        $greenCount++;
+                    }
 
-                    if ($x > 0 && abs($lum - $prevLum[$x - 1]) > 18) {
+                    if ($x > 0 && abs($lum - $prevX) > 18) {
                         $edgeCount++;
                     }
-                    $prevLum[$x] = $lum;
+                    if ($y > 0 && abs($lum - $prevRow[$x]) > 18) {
+                        $edgeCount++;
+                    }
+                    $prevX = $lum;
+                    $prevRow[$x] = $lum;
                 }
             }
             imagedestroy($thumb);
@@ -556,10 +576,11 @@ class PrediksiPublikController extends Controller
             $meanLum = $sumLum / $total;
             $variance = max(0.0, ($sumLumSq / $total) - ($meanLum * $meanLum));
             $stdLum = sqrt($variance);
-            $edgeRatio = $edgeCount / $total;
+            $edgeRatio = $edgeCount / ($total * 2.0);
             $darkRatio = $darkCount / $total;
             $woodRatio = $warmWoodCount / $total;
             $plasterRatio = $neutralLightCount / $total;
+            $greenRatio = $greenCount / $total;
 
             // Tolak gambar polos/blank/screenshot kosong
             if ($stdLum < 8.0 && $edgeRatio < 0.015) {
@@ -579,27 +600,90 @@ class PrediksiPublikController extends Controller
                 ];
             }
 
-            // Klasifikasi kondisi material fisik bangunan
-            if ($woodRatio > 0.28 && $edgeRatio > 0.14) {
+            $desil = 'desil_4';
+            $conf = 0.85;
+
+            if (!empty($prototypes)) {
+                $feat = [
+                    $sumR / ($total * 255.0),
+                    $sumG / ($total * 255.0),
+                    $sumB / ($total * 255.0),
+                    $stdLum / 128.0,
+                    $edgeRatio,
+                    $darkRatio,
+                    $woodRatio,
+                    $plasterRatio,
+                    $greenRatio,
+                ];
+
+                // Weighted k-NN terhadap dataset labeling (k = 9)
+                $distances = [];
+                foreach ($prototypes as $p) {
+                    $pf = $p['f'];
+                    $distSq = 0.0;
+                    for ($k = 0; $k < 9; $k++) {
+                        $diff = $feat[$k] - $pf[$k];
+                        $distSq += $diff * $diff;
+                    }
+                    $distances[] = ['c' => $p['c'], 'd' => sqrt($distSq)];
+                }
+                usort($distances, fn($a, $b) => $a['d'] <=> $b['d']);
+                $topK = array_slice($distances, 0, 9);
+
+                $votes = ['desil_1' => 0.0, 'desil_2' => 0.0, 'desil_3' => 0.0, 'desil_4' => 0.0, 'bukan_rumah' => 0.0];
+                $bukanCount = 0;
+                foreach ($topK as $nb) {
+                    $wVote = 1.0 / ($nb['d'] + 0.01);
+                    if (isset($votes[$nb['c']])) {
+                        $votes[$nb['c']] += $wVote;
+                    }
+                    if ($nb['c'] === 'bukan_rumah') {
+                        $bukanCount++;
+                    }
+                }
+
+                // Tolak sebagai bukan_rumah hanya jika mayoritas kuat (>=7 dari 9 tetangga terdekat) cocok bukan_rumah
+                if ($bukanCount >= 7) {
+                    return [
+                        'success' => true,
+                        'is_house' => false,
+                        'validation_message' => 'Foto yang Anda unggah terdeteksi bukan foto fisik bangunan rumah warga sesuai dataset referensi.',
+                    ];
+                }
+
+                unset($votes['bukan_rumah']);
+                arsort($votes);
+                $desil = array_key_first($votes) ?: 'desil_4';
+                $totalVote = max(0.0001, array_sum($votes));
+                $conf = round(min(0.96, max(0.65, $votes[$desil] / $totalVote)), 2);
+            } else {
+                if ($woodRatio > 0.28 && $edgeRatio > 0.14) {
+                    $desil = 'desil_1';
+                } elseif ($woodRatio > 0.18 || $edgeRatio > 0.18) {
+                    $desil = 'desil_2';
+                } elseif ($plasterRatio > 0.35 && $edgeRatio <= 0.12) {
+                    $desil = 'desil_4';
+                } else {
+                    $desil = 'desil_3';
+                }
+            }
+
+            if ($desil === 'desil_1') {
                 $score = 25;
                 $cat = 'Rusak Berat';
-                $desil = 'desil_1';
-                $reason = 'Terdeteksi dominasi material kayu/papan bertekstur kasar dan permukaan tidak rata.';
-            } elseif ($woodRatio > 0.18 || $edgeRatio > 0.18) {
+                $reason = 'Sesuai referensi dataset labeling: Rumah kondisi rusak berat / kayu lapuk / non-permanen (Desil 1 PKH).';
+            } elseif ($desil === 'desil_2') {
                 $score = 15;
                 $cat = 'Rusak Sedang';
-                $desil = 'desil_2';
-                $reason = 'Terdeteksi material papan/dinding semi-permanen dengan tekstur sedang.';
-            } elseif ($plasterRatio > 0.35 && $edgeRatio <= 0.12) {
-                $score = 0;
-                $cat = 'Kokoh / Layak';
-                $desil = 'desil_4';
-                $reason = 'Terdeteksi permukaan dinding tembok/plesteran halus dan rapi.';
-            } else {
+                $reason = 'Sesuai referensi dataset labeling: Rumah kondisi rusak sedang / dinding papan kayu (Desil 2 BPNT).';
+            } elseif ($desil === 'desil_3') {
                 $score = 10;
                 $cat = 'Rusak Ringan';
-                $desil = 'desil_3';
-                $reason = 'Terdeteksi dinding semi-permanen atau plesteran dengan keausan ringan.';
+                $reason = 'Sesuai referensi dataset labeling: Rumah semi-permanen rusak ringan (Desil 3 Beras CPP).';
+            } else {
+                $score = 0;
+                $cat = 'Kokoh / Layak';
+                $reason = 'Sesuai referensi dataset labeling: Rumah tembok permanen kokoh / layak (Desil 4 Mandiri).';
             }
 
             $results[] = [
@@ -607,8 +691,8 @@ class PrediksiPublikController extends Controller
                 'damage_score' => $score,
                 'damage_cat' => $cat,
                 'predicted_desil' => $desil,
-                'confidence' => 0.85,
-                'vision_engine' => 'Verifikasi Citra Hunian (GD)',
+                'confidence' => $conf,
+                'vision_engine' => 'Verifikasi Citra Hunian (Dataset Labeling)',
                 'reason' => $reason,
             ];
         }

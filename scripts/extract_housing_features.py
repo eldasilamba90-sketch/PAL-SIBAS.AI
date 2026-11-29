@@ -717,65 +717,97 @@ def analyze_single_image(image_path, vision_mode="auto"):
         world_pred.get("max_house_conf", 0) >= 0.12
     )
 
-    yolo_cls_says_kokoh = (yolo_pred is not None and yolo_pred.get("top_class") in ["kokoh_permanen", "desil_4"] and yolo_pred.get("confidence", 0) >= 0.60)
-    yolo_cls_says_rusak_berat = (yolo_pred is not None and yolo_pred.get("top_class") in ["rusak_berat", "desil_1"] and yolo_pred.get("confidence", 0) >= 0.60)
+    # Prioritaskan hasil langsung dari model YOLO11n-cls (best.pt) hasil Training & Labeling jika tersedia
+    yolo_top_cls = yolo_pred.get("top_class", "") if yolo_pred else ""
+    yolo_top_conf = float(yolo_pred.get("confidence", 0.0)) if yolo_pred else 0.0
+    yolo_direct_used = False
 
-    # 1. Ciri fisik Desil 4 (Mandiri / 0 Poin):
-    # Fasad semen beton / plesteran modern rapi, cat bersih, kusen terawat, tanpa kolong gelap panggung
-    is_desil_4 = not any_shack and not any_wooden and (
-        (has_concrete_yolo and lower_dark_r < 0.18) or
-        (plaster_r >= 0.28 and rough_mat_r < 0.48 and lower_dark_r < 0.18) or
-        (plaster_r >= 0.22 and rough_mat_r < 0.32 and lower_dark_r < 0.18 and wood_ratio < 0.22) or
-        (upper_plaster_r >= 0.25 and rough_mat_r < 0.30 and lower_dark_r < 0.15) or
-        (yolo_cls_says_kokoh and plaster_r >= 0.20 and lower_dark_r < 0.18)
-    )
+    if yolo_pred is not None and yolo_top_conf >= 0.45 and yolo_top_cls in [
+        "desil_1", "rusak_berat",
+        "desil_2", "rusak_sedang",
+        "desil_3", "rusak_ringan",
+        "desil_4", "kokoh_permanen",
+    ]:
+        yolo_direct_used = True
+        if yolo_top_cls in ["desil_1", "rusak_berat"]:
+            damage_score = 25
+            damage_cat = "Rusak Berat / Kayu Lapuk (PKH)"
+            predicted_desil_class = "desil_1"
+            conf = round(yolo_top_conf, 2)
+            reason = "Klasifikasi Model Training & Labeling: Rumah prioritas Desil 1 (PKH / Rusak Berat)."
+        elif yolo_top_cls in ["desil_2", "rusak_sedang"]:
+            damage_score = 15
+            damage_cat = "Rusak Sedang / Dinding Papan (BPNT)"
+            predicted_desil_class = "desil_2"
+            conf = round(yolo_top_conf, 2)
+            reason = "Klasifikasi Model Training & Labeling: Rumah kategori Desil 2 (BPNT / Rusak Sedang)."
+        elif yolo_top_cls in ["desil_3", "rusak_ringan"]:
+            damage_score = 10
+            damage_cat = "Rusak Ringan / Dinding Semi-Permanen (Beras CPP)"
+            predicted_desil_class = "desil_3"
+            conf = round(yolo_top_conf, 2)
+            reason = "Klasifikasi Model Training & Labeling: Rumah kategori Desil 3 (Beras CPP / Rusak Ringan)."
+        else:
+            damage_score = 0
+            damage_cat = "Kokoh / Tembok Batu Bata Plester (Mandiri)"
+            predicted_desil_class = "desil_4"
+            conf = round(yolo_top_conf, 2)
+            reason = "Klasifikasi Model Training & Labeling: Rumah kokoh permanen Desil 4 (Mandiri)."
 
-    # 2. Ciri fisik Desil 1 (PKH / 25 Poin - Rusak Berat):
-    # Rumah panggung kayu lapuk, gubuk anyaman bambu / gedek / rumbia, kolong gelap tinggi, seng bolong / karat parah
-    is_desil_1 = not is_desil_4 and (
-        (has_shack_yolo and rough_mat_r >= 0.25) or
-        (bamboo_ratio >= 0.12 and plaster_r < 0.18) or
-        (rough_mat_r >= 0.45 and plaster_r < 0.14) or
-        (lower_dark_r >= 0.20 and rough_mat_r >= 0.25 and plaster_r < 0.18) or
-        (wood_ratio >= 0.25 and rough_mat_r >= 0.35 and plaster_r < 0.14) or
-        (yolo_cls_says_rusak_berat and (rough_mat_r >= 0.28 or wood_ratio >= 0.18 or lower_dark_r >= 0.15 or bamboo_ratio >= 0.10) and plaster_r < 0.22)
-    )
+    if not yolo_direct_used:
+        yolo_cls_says_kokoh = (yolo_pred is not None and yolo_top_cls in ["kokoh_permanen", "desil_4"] and yolo_top_conf >= 0.35)
+        yolo_cls_says_rusak_berat = (yolo_pred is not None and yolo_top_cls in ["rusak_berat", "desil_1"] and yolo_top_conf >= 0.35)
 
-    # 3. Ciri fisik Desil 2 (BPNT / 15 Poin - Rusak Sedang):
-    # Rumah kayu papan (dinding susunan papan kayu / semi-permanen kayu-seng), retak sedang, belum diplester halus
-    is_desil_2 = not is_desil_4 and not is_desil_1 and (
-        has_wooden_yolo or
-        wood_ratio >= 0.15 or
-        (plaster_r < 0.22 and (bldg_edges >= 0.14 or rough_mat_r >= 0.18 or lower_dark_r >= 0.08))
-    )
+        # 1. Ciri fisik Desil 4 (Mandiri / 0 Poin)
+        is_desil_4 = not any_shack and not any_wooden and (
+            (has_concrete_yolo and lower_dark_r < 0.18) or
+            (plaster_r >= 0.28 and rough_mat_r < 0.48 and lower_dark_r < 0.18) or
+            (plaster_r >= 0.22 and rough_mat_r < 0.32 and lower_dark_r < 0.18 and wood_ratio < 0.22) or
+            (upper_plaster_r >= 0.25 and rough_mat_r < 0.30 and lower_dark_r < 0.15) or
+            (yolo_cls_says_kokoh and plaster_r >= 0.20 and lower_dark_r < 0.18)
+        )
 
-    # 4. Desil 3 (Beras CPP / 10 Poin - Rusak Ringan):
-    # Rumah semi-permanen plesteran semen biasa / batako sederhana, retak rambut tipis, cat kusam
+        # 2. Ciri fisik Desil 1 (PKH / 25 Poin - Rusak Berat)
+        is_desil_1 = not is_desil_4 and (
+            (has_shack_yolo and rough_mat_r >= 0.25) or
+            (bamboo_ratio >= 0.12 and plaster_r < 0.18) or
+            (rough_mat_r >= 0.45 and plaster_r < 0.14) or
+            (lower_dark_r >= 0.20 and rough_mat_r >= 0.25 and plaster_r < 0.18) or
+            (wood_ratio >= 0.25 and rough_mat_r >= 0.35 and plaster_r < 0.14) or
+            (yolo_cls_says_rusak_berat and (rough_mat_r >= 0.28 or wood_ratio >= 0.18 or lower_dark_r >= 0.15 or bamboo_ratio >= 0.10) and plaster_r < 0.22)
+        )
 
-    if is_desil_4:
-        damage_score = 0
-        damage_cat = "Kokoh / Tembok Batu Bata Plester (Mandiri)"
-        predicted_desil_class = "desil_4"
-        conf = 0.95
-        reason = "Kondisi fisik hunian: Rumah batu / beton bertembok permanen kokoh (Kategori Desil 4 Mandiri / Non-Bansos)."
-    elif is_desil_1:
-        damage_score = 25
-        damage_cat = "Rusak Berat / Kayu Lapuk (PKH)"
-        predicted_desil_class = "desil_1"
-        conf = 0.93
-        reason = "Kondisi fisik hunian: Rumah panggung kayu lapuk / anyaman bambu / non-permanen membutuhkan perbaikan mendesak (Prioritas Desil 1 PKH)."
-    elif is_desil_2:
-        damage_score = 15
-        damage_cat = "Rusak Sedang / Dinding Papan (BPNT)"
-        predicted_desil_class = "desil_2"
-        conf = 0.90
-        reason = "Kondisi fisik hunian: Rumah kayu papan / semi-permanen retak/bercelah (Kategori Desil 2 Sembako BPNT)."
-    else:
-        damage_score = 10
-        damage_cat = "Rusak Ringan / Dinding Semi-Permanen (Beras CPP)"
-        predicted_desil_class = "desil_3"
-        conf = 0.88
-        reason = "Kondisi fisik hunian: Rumah semi-permanen plesteran semen biasa cukup terawat (Kategori Desil 3 Bantuan Beras CPP)."
+        # 3. Ciri fisik Desil 2 (BPNT / 15 Poin - Rusak Sedang)
+        is_desil_2 = not is_desil_4 and not is_desil_1 and (
+            has_wooden_yolo or
+            wood_ratio >= 0.15 or
+            (plaster_r < 0.22 and (bldg_edges >= 0.14 or rough_mat_r >= 0.18 or lower_dark_r >= 0.08))
+        )
+
+        if is_desil_4:
+            damage_score = 0
+            damage_cat = "Kokoh / Tembok Batu Bata Plester (Mandiri)"
+            predicted_desil_class = "desil_4"
+            conf = 0.95
+            reason = "Kondisi fisik hunian: Rumah batu / beton bertembok permanen kokoh (Kategori Desil 4 Mandiri / Non-Bansos)."
+        elif is_desil_1:
+            damage_score = 25
+            damage_cat = "Rusak Berat / Kayu Lapuk (PKH)"
+            predicted_desil_class = "desil_1"
+            conf = 0.93
+            reason = "Kondisi fisik hunian: Rumah panggung kayu lapuk / anyaman bambu / non-permanen membutuhkan perbaikan mendesak (Prioritas Desil 1 PKH)."
+        elif is_desil_2:
+            damage_score = 15
+            damage_cat = "Rusak Sedang / Dinding Papan (BPNT)"
+            predicted_desil_class = "desil_2"
+            conf = 0.90
+            reason = "Kondisi fisik hunian: Rumah kayu papan / semi-permanen retak/bercelah (Kategori Desil 2 Sembako BPNT)."
+        else:
+            damage_score = 10
+            damage_cat = "Rusak Ringan / Dinding Semi-Permanen (Beras CPP)"
+            predicted_desil_class = "desil_3"
+            conf = 0.88
+            reason = "Kondisi fisik hunian: Rumah semi-permanen plesteran semen biasa cukup terawat (Kategori Desil 3 Bantuan Beras CPP)."
 
     vision_engine = "Verifikasi Citra Hunian (Model 1 Vision)"
 
