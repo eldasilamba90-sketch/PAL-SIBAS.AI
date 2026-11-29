@@ -1888,7 +1888,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 resetFotoPreview(true);
 
                 const isDiff = data.different_house_detected;
-                const failMsg = data.validation_message || data.message || (isDiff 
+                const failMsg = data.validation_message || data.message || data.error || (isDiff 
                     ? 'Terdeteksi foto dari rumah yang berbeda! Mohon hanya unggah 1–4 foto sisi (depan, samping, belakang) dari SATU objek rumah yang sama.' 
                     : 'Peringatan: Berkas yang dimasukkan bukan foto fisik rumah! Mohon hanya unggah foto fisik bangunan rumah warga.');
                 

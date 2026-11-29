@@ -440,7 +440,15 @@ def predict_yolo_world(image_path):
         return None
 
 def read_image_unicode(path):
-    """Membaca gambar secara aman di Windows dengan path Unicode dan fallback decoder"""
+    """Membaca gambar secara aman dengan dukungan path Unicode dan orientasi EXIF kamera HP"""
+    try:
+        from PIL import Image, ImageOps
+        pil_img = Image.open(path)
+        pil_img = ImageOps.exif_transpose(pil_img).convert('RGB')
+        return cv2.cvtColor(np.array(pil_img), cv2.COLOR_RGB2BGR)
+    except Exception:
+        pass
+
     try:
         data = np.fromfile(path, dtype=np.uint8)
         img = cv2.imdecode(data, cv2.IMREAD_COLOR)
@@ -453,13 +461,6 @@ def read_image_unicode(path):
         img = cv2.imread(path)
         if img is not None:
             return img
-    except Exception:
-        pass
-
-    try:
-        from PIL import Image
-        pil_img = Image.open(path).convert('RGB')
-        return cv2.cvtColor(np.array(pil_img), cv2.COLOR_RGB2BGR)
     except Exception:
         return None
 
