@@ -170,11 +170,6 @@
                         <div class="absolute bottom-2 left-2 w-3 h-3 border-b-2 border-l-2 border-cyan-400"></div>
                         <div class="absolute bottom-2 right-2 w-3 h-3 border-b-2 border-r-2 border-cyan-400"></div>
 
-                        <!-- Overlay Details Sample -->
-                        <div class="absolute top-2.5 left-2.5 rounded-lg bg-slate-950/85 px-2 py-0.5 text-[9px] font-mono font-bold text-white backdrop-blur-md border border-white/10">
-                            SAMPLE: #PLR-089 - Dg. Ruslan
-                        </div>
-
                         <!-- Detected Parameters Tags (4 Indikator Faktual) -->
                         <div class="absolute bottom-2 left-2 right-2 grid grid-cols-2 gap-1 sm:flex sm:flex-wrap sm:items-center sm:justify-center">
                             <span class="rounded bg-rose-950/90 border border-rose-400/50 px-1.5 py-0.5 text-[9px] font-bold text-rose-200 backdrop-blur-md text-center">Depan: Rusak Berat</span>
