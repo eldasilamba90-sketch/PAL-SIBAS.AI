@@ -161,7 +161,7 @@
                     <!-- Simulated House Scan Preview Frame with Viewfinder (Gambar Lokal Terjamin) -->
                     <div class="relative mt-3.5 h-44 sm:h-48 w-full overflow-hidden rounded-2xl border border-slate-200 bg-slate-950 shadow-inner">
                         <!-- Background Image Sample Rumah Warga Palanro (Lokal) -->
-                        <div class="absolute inset-0 bg-cover bg-center" style="background-image: url('{{ asset('images/hero-palanro-bg.jpg') }}'); filter: brightness(0.65) contrast(1.1);"></div>
+                        <div class="absolute inset-0 bg-cover bg-center" style="background-image: url('{{ asset('images/sample-rumah-palanro.jpg') }}'); filter: brightness(0.75) contrast(1.08);"></div>
                         <div class="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/30 to-slate-950/60"></div>
 
                         <!-- Scanner Laser Animation Bar -->
