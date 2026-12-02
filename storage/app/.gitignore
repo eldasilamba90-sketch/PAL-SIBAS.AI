@@ -1,4 +1,6 @@
 *
 !private/
 !public/
+!yolo_dataset/
+!yolo_dataset/**
 !.gitignore
