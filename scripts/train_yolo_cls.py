@@ -168,6 +168,16 @@ def parse_split_ratio(split_str: str) -> float:
     return 0.2
 
 
+def parse_max_per_class(split_str: str) -> int:
+    try:
+        if ":" not in str(split_str):
+            val = int(float(str(split_str).strip()))
+            return max(10, min(val, 500))
+    except Exception:
+        pass
+    return 10
+
+
 def ingest_files(file_paths, fallback_label: str, val_ratio: float, max_per_class: int = 25):
     added = 0
     prefix = f"usr_{int(time.time())}"
@@ -299,6 +309,7 @@ def main():
     RUNS_DIR.mkdir(parents=True, exist_ok=True)
 
     val_ratio = parse_split_ratio(args.split)
+    max_per_class = parse_max_per_class(args.split)
     fallback_label = args.label if args.label in CLASSES else (resolve_class_from_text(args.label) or "rusak_berat")
 
     seeded = seed_baseline_if_needed(force_seed=(args.mode == "bootstrap"))
@@ -315,11 +326,11 @@ def main():
             pass
 
     if args.mode == "files" and input_files:
-        added_new = ingest_files(input_files, fallback_label, val_ratio)
+        added_new = ingest_files(input_files, fallback_label, val_ratio, max_per_class=max_per_class)
     elif args.mode == "zip" and args.zip:
         zp = Path(args.zip)
         if zp.exists():
-            added_new = ingest_zip(zp, fallback_label, val_ratio)
+            added_new = ingest_zip(zp, fallback_label, val_ratio, max_per_class=max_per_class)
 
     dataset_counts = balance_training_augmentations(min_train_per_class=8)
     total_train = sum(v["train"] for v in dataset_counts.values())
@@ -342,11 +353,19 @@ def main():
 
         model = YOLO(model_source)
         run_name = f"palanro_cls_{int(time.time())}"
-        batch_size = 16 if total_train >= 80 else 8
+        if max_per_class <= 20:
+            batch_size = 4
+            effective_imgsz = min(args.imgsz, 128)
+        elif max_per_class <= 100:
+            batch_size = 8
+            effective_imgsz = args.imgsz
+        else:
+            batch_size = 16 if total_train >= 80 else 8
+            effective_imgsz = args.imgsz
         results = model.train(
             data=str(DATASET_DIR),
             epochs=max(3, min(args.epochs, 50)),
-            imgsz=args.imgsz,
+            imgsz=effective_imgsz,
             batch=batch_size,
             workers=0,
             cache=False,

@@ -298,7 +298,7 @@ class TrainingController extends Controller
         ]);
 
         $format = $validated['format_dataset'];
-        $splitRatio = $validated['split_ratio'] ?? '80:20';
+        $splitRatio = $validated['split_ratio'] ?? '10';
         $rawYoloLabel = $validated['yolo_label'] ?? 'desil_1';
         $yoloLabelMap = [
             'desil_1' => 'rusak_berat',
@@ -645,6 +645,11 @@ class TrainingController extends Controller
             $trainRatio = 0.80;
             if (count($ratioParts) === 2 && (float) $ratioParts[0] > 0) {
                 $trainRatio = (float) $ratioParts[0] / ((float) $ratioParts[0] + (float) $ratioParts[1]);
+            } elseif (is_numeric($splitRatio)) {
+                $maxLaptopSamples = max(10, min((int) $splitRatio, 500));
+                if (count($samples) > $maxLaptopSamples) {
+                    $samples = array_slice($samples, 0, $maxLaptopSamples);
+                }
             }
 
             $split = $this->splitDatasetStratified($X, $Y, $trainRatio);
