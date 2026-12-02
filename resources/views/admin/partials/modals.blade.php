@@ -31,30 +31,32 @@
                     </div>
                 </div>
 
-                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 mb-1">Nomor KK (Opsional)</label>
                         <input type="text" name="no_kk" maxlength="16" placeholder="731102xxxxxxxxxx"
                                class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-mono focus:border-blue-600 focus:outline-none">
                     </div>
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">Rukun Warga (RW) *</label>
-                        <select name="rw" id="input-rw" required class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-mono font-bold focus:border-blue-600 focus:outline-none">
-                            <option value="01">RW 01</option>
-                            <option value="02">RW 02</option>
-                            <option value="03">RW 03</option>
-                            <option value="04">RW 04</option>
-                        </select>
-                        <input type="hidden" name="lingkungan" id="input-lingkungan" value="RW 01">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">Rukun Tetangga (RT) *</label>
-                        <select name="rt" id="input-rt" required class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-mono font-bold focus:border-blue-600 focus:outline-none">
-                            <option value="01">RT 01</option>
-                            <option value="02">RT 02</option>
-                            <option value="03">RT 03</option>
-                            <option value="04">RT 04</option>
-                        </select>
+                    <div class="grid grid-cols-2 gap-3 items-end">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1 whitespace-nowrap">RW *</label>
+                            <select name="rw" id="input-rw" required class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-mono font-bold focus:border-blue-600 focus:outline-none">
+                                <option value="01">RW 01</option>
+                                <option value="02">RW 02</option>
+                                <option value="03">RW 03</option>
+                                <option value="04">RW 04</option>
+                            </select>
+                            <input type="hidden" name="lingkungan" id="input-lingkungan" value="RW 01">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1 whitespace-nowrap">RT *</label>
+                            <select name="rt" id="input-rt" required class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-mono font-bold focus:border-blue-600 focus:outline-none">
+                                <option value="01">RT 01</option>
+                                <option value="02">RT 02</option>
+                                <option value="03">RT 03</option>
+                                <option value="04">RT 04</option>
+                            </select>
+                        </div>
                     </div>
                 </div>
 
@@ -239,30 +241,32 @@
                     </div>
                 </div>
 
-                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 mb-1">Nomor KK (Opsional)</label>
                         <input type="text" name="no_kk" id="edit-input-no-kk" maxlength="16"
                                class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-mono focus:border-blue-600 focus:outline-none">
                     </div>
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">Rukun Warga (RW) *</label>
-                        <select name="rw" id="edit-input-rw" required class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-mono font-bold focus:border-blue-600 focus:outline-none">
-                            <option value="01">RW 01</option>
-                            <option value="02">RW 02</option>
-                            <option value="03">RW 03</option>
-                            <option value="04">RW 04</option>
-                        </select>
-                        <input type="hidden" name="lingkungan" id="edit-input-lingkungan" value="RW 01">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">Rukun Tetangga (RT) *</label>
-                        <select name="rt" id="edit-input-rt" required class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-mono font-bold focus:border-blue-600 focus:outline-none">
-                            <option value="01">RT 01</option>
-                            <option value="02">RT 02</option>
-                            <option value="03">RT 03</option>
-                            <option value="04">RT 04</option>
-                        </select>
+                    <div class="grid grid-cols-2 gap-3 items-end">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1 whitespace-nowrap">RW *</label>
+                            <select name="rw" id="edit-input-rw" required class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-mono font-bold focus:border-blue-600 focus:outline-none">
+                                <option value="01">RW 01</option>
+                                <option value="02">RW 02</option>
+                                <option value="03">RW 03</option>
+                                <option value="04">RW 04</option>
+                            </select>
+                            <input type="hidden" name="lingkungan" id="edit-input-lingkungan" value="RW 01">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1 whitespace-nowrap">RT *</label>
+                            <select name="rt" id="edit-input-rt" required class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-mono font-bold focus:border-blue-600 focus:outline-none">
+                                <option value="01">RT 01</option>
+                                <option value="02">RT 02</option>
+                                <option value="03">RT 03</option>
+                                <option value="04">RT 04</option>
+                            </select>
+                        </div>
                     </div>
                 </div>
 

@@ -282,21 +282,9 @@
                             <select name="split_ratio" id="select-split-ratio" class="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-xs font-medium text-slate-800 focus:border-slate-900 focus:outline-none">
                                 <option value="10" selected>&#9733; 10 (Rekomendasi Laptop - Ringan &amp; Cepat)</option>
                                 <option value="20">20 Sampel / Kelas</option>
-                                <option value="30">30 Sampel / Kelas</option>
-                                <option value="40">40 Sampel / Kelas</option>
-                                <option value="50">50 Sampel / Kelas</option>
-                                <option value="60">60 Sampel / Kelas</option>
-                                <option value="70">70 Sampel / Kelas</option>
-                                <option value="80">80 Sampel / Kelas</option>
-                                <option value="90">90 Sampel / Kelas</option>
                                 <option value="100">100 Sampel / Kelas</option>
                                 <option value="150">150 Sampel / Kelas</option>
                                 <option value="200">200 Sampel / Kelas</option>
-                                <option value="250">250 Sampel / Kelas</option>
-                                <option value="300">300 Sampel / Kelas</option>
-                                <option value="350">350 Sampel / Kelas</option>
-                                <option value="400">400 Sampel / Kelas</option>
-                                <option value="450">450 Sampel / Kelas</option>
                                 <option value="500">500 Sampel / Kelas</option>
                             </select>
                             <p class="mt-1 text-[10px] text-emerald-700 font-medium">&#9733; 10 direkomendasikan agar proses training menyesuaikan kapasitas laptop.</p>
