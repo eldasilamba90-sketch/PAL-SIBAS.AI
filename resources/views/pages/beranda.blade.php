@@ -43,15 +43,9 @@
 <!-- 1. FULL-WIDTH HERO SECTION                 -->
 <!-- ========================================== -->
 <section class="relative w-full overflow-hidden border-b border-blue-950/70 bg-[#060e24] py-14 lg:py-20 text-white">
-    <!-- Background Image Landscape Kelurahan Palanro with Balanced Dark Tint -->
-    <div class="absolute inset-0 z-0 overflow-hidden pointer-events-none">
-        <img src="{{ asset('images/hero-palanro-bg.jpg') }}" alt="Pemandangan Wilayah Kelurahan Palanro, Mallusetasi, Barru" 
-             class="h-full w-full object-cover object-center transform scale-105"
-             style="filter: brightness(0.42) contrast(1.15) saturate(1.1);">
-        
-        <!-- Dark gradient overlays: allows landscape to be clearly visible while keeping text crisp and legible -->
-        <div class="absolute inset-0" style="background: linear-gradient(90deg, rgba(5, 12, 30, 0.90) 0%, rgba(6, 15, 38, 0.78) 45%, rgba(5, 12, 30, 0.62) 100%);"></div>
-        <div class="absolute inset-0" style="background: linear-gradient(180deg, rgba(5, 12, 30, 0.88) 0%, rgba(5, 12, 30, 0.20) 45%, rgba(5, 12, 30, 0.94) 100%);"></div>
+    <!-- Clean Deep Navy Background Gradient (Tanpa Gambar) -->
+    <div class="absolute inset-0 z-0 overflow-hidden pointer-events-none"
+         style="background: linear-gradient(135deg, #050c1e 0%, #071333 50%, #060e24 100%);">
     </div>
 
     <!-- Subtle Ambient Glow Highlights -->
