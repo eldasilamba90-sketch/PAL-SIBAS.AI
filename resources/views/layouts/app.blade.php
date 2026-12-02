@@ -313,11 +313,8 @@
                     </div>
                 </div>
 
-                <div class="mt-12 flex flex-col items-center justify-between gap-4 border-t border-blue-900/60 pt-8 text-xs text-slate-400 sm:flex-row">
-                    <p>&copy; {{ date('Y') }} PAL-SIBAS.AI - Pemerintah Kelurahan Palanro &amp; Tim Peneliti.</p>
-                    <p class="font-medium text-slate-300">
-                        Laravel v{{ app()->version() }} (PHP v{{ PHP_VERSION }})
-                    </p>
+                <div class="mt-12 flex flex-col items-center justify-center gap-4 border-t border-blue-900/60 pt-8 text-xs text-slate-400 text-center">
+                    <p>&copy; {{ date('Y') }} PAL-SIBAS.AI - Pemerintah Kelurahan Palanro &amp; KKN-T UNIVERSITAS DIPA MAKASSAR.</p>
                 </div>
             </div>
         </footer>
