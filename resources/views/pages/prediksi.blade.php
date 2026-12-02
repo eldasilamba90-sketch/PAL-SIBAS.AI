@@ -345,6 +345,20 @@
                             </span>
                         </div>
 
+                        <!-- Pilihan Posisi Sisi Rumah yang Diunggah -->
+                        <div class="mt-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-xl border border-blue-200/80 bg-white/90 px-3 py-2">
+                            <label for="p-tahap2-posisi-foto" class="text-[11px] font-bold text-slate-700 shrink-0">
+                                Posisi Foto Rumah:
+                            </label>
+                            <select id="p-tahap2-posisi-foto" class="w-full sm:w-auto rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-[11px] font-semibold text-slate-800 focus:border-blue-600 focus:outline-none">
+                                <option value="auto" selected>Otomatis (Sesuai Nama File / Urutan)</option>
+                                <option value="depan">1. Tampak Depan Rumah</option>
+                                <option value="samping_kiri">2. Samping Kiri Rumah</option>
+                                <option value="samping_kanan">3. Samping Kanan Rumah</option>
+                                <option value="belakang">4. Belakang Rumah</option>
+                            </select>
+                        </div>
+
                         <!-- Dropzone Box -->
                         <div id="p-tahap2-upload-box" class="relative group mt-3 rounded-xl border border-blue-200/80 bg-white p-4 text-center cursor-pointer hover:border-blue-600 hover:shadow-md transition-all">
                             <input type="file" id="p-tahap2-foto-input" accept="image/jpeg,image/png,image/webp,image/jpg" multiple class="hidden">
@@ -510,7 +524,7 @@
                                 </select>
                             </div>
                             <div class="mt-2">
-                                <span id="{{ $cfg['tag'] }}" class="hidden inline-flex items-center rounded-md bg-emerald-50 border border-emerald-300 text-emerald-800 px-2.5 py-0.5 text-[10px] font-bold">Terpilih: Desil</span>
+                                <span id="{{ $cfg['tag'] }}" class="hidden items-center rounded-md bg-emerald-50 border border-emerald-300 text-emerald-800 px-2.5 py-0.5 text-[10px] font-bold"></span>
                             </div>
                             </div>
                         @endforeach
@@ -1683,6 +1697,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
     let currentFotoFile = null;
     let currentUploadedFiles = [];
+    let currentFileSides = [];
+    let lastIndividualResults = [];
 
     // Elements Warning Modal & Banner
     const warningBanner = document.getElementById('p-tahap2-warning-banner');
@@ -1704,6 +1720,8 @@ document.addEventListener('DOMContentLoaded', () => {
     function resetFotoPreview(keepWarning = false) {
         currentFotoFile = null;
         currentUploadedFiles = [];
+        currentFileSides = [];
+        lastIndividualResults = [];
         if (tahap2FotoInput) tahap2FotoInput.value = '';
         if (fotoInput) fotoInput.value = '';
         
@@ -1769,20 +1787,42 @@ document.addEventListener('DOMContentLoaded', () => {
             pFotoCountBadge.textContent = `${currentUploadedFiles.length} Foto`;
         }
 
-        const sideNames = ['Depan', 'Samping Kiri', 'Samping Kanan', 'Belakang'];
+        const sideOrder = ['depan', 'samping_kiri', 'samping_kanan', 'belakang'];
+        const sideLabels = {
+            depan: '1. Depan',
+            samping_kiri: '2. Samping Kiri',
+            samping_kanan: '3. Samping Kanan',
+            belakang: '4. Belakang'
+        };
         currentUploadedFiles.forEach((file, idx) => {
+            if (!currentFileSides[idx]) {
+                currentFileSides[idx] = sideOrder[idx] || 'depan';
+            }
+            const assignedSide = currentFileSides[idx];
+
             const thumbCard = document.createElement('div');
-            thumbCard.className = 'group/item relative h-28 sm:h-32 rounded-xl overflow-hidden border border-slate-200 bg-slate-900 shadow-sm transition-all hover:shadow-md';
+            thumbCard.className = 'group/item relative h-32 sm:h-36 rounded-xl overflow-hidden border border-slate-200 bg-slate-900 shadow-sm transition-all hover:shadow-md';
 
             const img = document.createElement('img');
             img.className = 'w-full h-full object-cover';
             img.src = URL.createObjectURL(file);
             img.alt = file.name;
 
-            const badge = document.createElement('div');
-            badge.className = 'absolute bottom-1.5 left-1.5 z-10 rounded-md bg-slate-900/85 backdrop-blur-xs px-1.5 py-0.5 text-[9px] font-bold text-white max-w-[85%] truncate border border-slate-700/60';
-            const sideTag = sideNames[idx] ? ` ${sideNames[idx]}` : '';
-            badge.textContent = `#${idx + 1}${sideTag} (${(file.size / 1024).toFixed(0)} KB)`;
+            const sideSelect = document.createElement('select');
+            sideSelect.className = 'absolute bottom-1.5 left-1.5 right-1.5 z-10 rounded-md bg-slate-900/90 backdrop-blur-xs px-1.5 py-1 text-[10px] font-bold text-white border border-slate-600/80 focus:outline-none cursor-pointer';
+            Object.entries(sideLabels).forEach(([val, lbl]) => {
+                const opt = document.createElement('option');
+                opt.value = val;
+                opt.textContent = lbl;
+                if (val === assignedSide) opt.selected = true;
+                sideSelect.appendChild(opt);
+            });
+            sideSelect.addEventListener('click', (ev) => ev.stopPropagation());
+            sideSelect.addEventListener('change', (ev) => {
+                ev.stopPropagation();
+                currentFileSides[idx] = ev.target.value;
+                applyIndicatorsByAssignedSides();
+            });
 
             const delBtn = document.createElement('button');
             delBtn.type = 'button';
@@ -1796,7 +1836,7 @@ document.addEventListener('DOMContentLoaded', () => {
             });
 
             thumbCard.appendChild(img);
-            thumbCard.appendChild(badge);
+            thumbCard.appendChild(sideSelect);
             thumbCard.appendChild(delBtn);
             tahap2ThumbnailsGrid.appendChild(thumbCard);
         });
@@ -1823,6 +1863,8 @@ document.addEventListener('DOMContentLoaded', () => {
     function removeFileByIndex(index) {
         if (index < 0 || index >= currentUploadedFiles.length) return;
         currentUploadedFiles.splice(index, 1);
+        currentFileSides.splice(index, 1);
+        lastIndividualResults.splice(index, 1);
         if (currentUploadedFiles.length === 0) {
             resetFotoPreview();
         } else {
@@ -1831,6 +1873,89 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
+    function detectSideFromFilename(fileName, fallbackIdx) {
+        const posisiSelect = document.getElementById('p-tahap2-posisi-foto');
+        const selectedPosisi = posisiSelect ? posisiSelect.value : 'auto';
+        if (selectedPosisi && selectedPosisi !== 'auto') {
+            return selectedPosisi;
+        }
+        const n = (fileName || '').toLowerCase();
+        if (n.includes('samping_kiri') || n.includes('samping kiri') || n.includes('kiri') || n.includes('left')) return 'samping_kiri';
+        if (n.includes('samping_kanan') || n.includes('samping kanan') || n.includes('kanan') || n.includes('right')) return 'samping_kanan';
+        if (n.includes('belakang') || n.includes('back') || n.includes('rear')) return 'belakang';
+        if (n.includes('depan') || n.includes('front')) return 'depan';
+        const order = ['depan', 'samping_kiri', 'samping_kanan', 'belakang'];
+        for (const s of order) {
+            if (!currentFileSides.includes(s)) return s;
+        }
+        return order[fallbackIdx] || 'depan';
+    }
+
+    function applyIndicatorsByAssignedSides() {
+        const resetSingleSelect = (sel, tagEl) => {
+            if (sel) {
+                sel.selectedIndex = 0;
+                sel.classList.remove('bg-white', 'text-slate-900', 'border-blue-500');
+                sel.classList.add('bg-slate-100/70', 'text-slate-700');
+            }
+            if (tagEl) {
+                tagEl.classList.add('hidden');
+                tagEl.classList.remove('inline-flex');
+                tagEl.textContent = '';
+            }
+        };
+
+        resetSingleSelect(dindingSelect, tagAiDinding);
+        resetSingleSelect(lantaiSelect, tagAiLantai);
+        resetSingleSelect(ruangTamuSelect, tagAiRuang);
+        resetSingleSelect(listrikSelect, tagAiListrik);
+
+        if (scanResDinding) scanResDinding.textContent = 'Belum diunggah';
+        if (scanResLantai) scanResLantai.textContent = 'Belum diunggah';
+        if (scanResRuang) scanResRuang.textContent = 'Belum diunggah';
+        if (scanResListrik) scanResListrik.textContent = 'Belum diunggah';
+
+        const formatDesilOnly = (skor) => {
+            const num = parseFloat(skor);
+            if (num >= 25) return 'Desil 1';
+            if (num >= 15) return 'Desil 2';
+            if (num >= 10) return 'Desil 3';
+            return 'Desil 4';
+        };
+
+        const sideTargets = {
+            depan: { sel: dindingSelect, tag: tagAiDinding, scan: scanResDinding },
+            samping_kiri: { sel: lantaiSelect, tag: tagAiLantai, scan: scanResLantai },
+            samping_kanan: { sel: ruangTamuSelect, tag: tagAiRuang, scan: scanResRuang },
+            belakang: { sel: listrikSelect, tag: tagAiListrik, scan: scanResListrik },
+        };
+
+        let filledCount = 0;
+        currentUploadedFiles.forEach((file, idx) => {
+            const side = currentFileSides[idx] || 'depan';
+            const res = lastIndividualResults[idx] || lastIndividualResults[0];
+            const target = sideTargets[side];
+            if (!res || !target) return;
+
+            const skor = res.damage_score ?? 0;
+            const cat = res.damage_cat || formatDesilOnly(skor);
+            setSelectClosestValue(target.sel, skor);
+            if (target.tag) {
+                target.tag.classList.remove('hidden');
+                target.tag.classList.add('inline-flex');
+                target.tag.textContent = 'Terpilih: ' + formatDesilOnly(skor);
+            }
+            if (target.scan) {
+                target.scan.textContent = `${cat} (${skor} Poin)`;
+            }
+            filledCount++;
+        });
+
+        if (pScanStatusText) {
+            pScanStatusText.textContent = `${currentUploadedFiles.length} Foto Sisi Terverifikasi — ${filledCount} Indikator Terisi`;
+        }
+        calculateLinearRegression();
+    }
     // Helper untuk memilih opsi select berdasarkan nilai float terdekat dari hasil citra
     function setSelectClosestValue(selectEl, targetValue) {
         if (!selectEl || !selectEl.options.length) return;
@@ -2004,43 +2129,12 @@ document.addEventListener('DOMContentLoaded', () => {
             if (pScanStepTitle) pScanStepTitle.textContent = 'Verifikasi dan ekstraksi 4 indikator selesai.';
 
             const indicators = data.extracted_indicators || {};
-            const numPhotos = parseInt(data.num_photos || files.length || 1, 10);
-
-            const cleanLabel = (lbl) => (lbl || '').replace(/\s*\(\+?\d+.*?\)/i, '');
-            const formatDesilOnly = (skor, lbl) => {
-                const match = (lbl || '').match(/Desil\s*[1-4]/i);
-                if (match) return match[0].replace(/\s+/g, ' ').replace(/^d/i, 'D');
-                const num = parseFloat(skor);
-                if (num >= 25) return 'Desil 1';
-                if (num >= 15) return 'Desil 2';
-                if (num >= 10) return 'Desil 3';
-                return 'Desil 4';
-            };
-
-            const resetSingleSelect = (sel, tagEl) => {
-                if (sel) {
-                    sel.selectedIndex = 0;
-                    sel.classList.remove('bg-white', 'text-slate-900', 'border-blue-500');
-                    sel.classList.add('bg-slate-100/70', 'text-slate-700');
-                }
-                if (tagEl) tagEl.classList.add('hidden');
-            };
-
-            const depanData = indicators.depan || indicators.dinding || null;
-            const sampingKiriData = (numPhotos >= 2) ? (indicators.samping_kiri || indicators.lantai || null) : null;
-            const sampingKananData = (numPhotos >= 3) ? (indicators.samping_kanan || indicators.ruang_tamu || null) : null;
-            const belakangData = (numPhotos >= 4) ? (indicators.belakang || indicators.listrik || null) : null;
-
-            const depanLabel = depanData ? cleanLabel(depanData.label) : 'Belum diunggah';
-            const sampingKiriLabel = sampingKiriData ? cleanLabel(sampingKiriData.label) : 'Belum diunggah';
-            const sampingKananLabel = sampingKananData ? cleanLabel(sampingKananData.label) : 'Belum diunggah';
-            const belakangLabel = belakangData ? cleanLabel(belakangData.label) : 'Belum diunggah';
-
-            // Tampilkan Label Hasil Ekstraksi di Modal
-            if (scanResDinding) scanResDinding.textContent = depanData ? `${depanLabel} (${depanData.skor} Poin)` : 'Belum diunggah';
-            if (scanResLantai) scanResLantai.textContent = sampingKiriData ? `${sampingKiriLabel} (${sampingKiriData.skor} Poin)` : 'Belum diunggah (unggah foto ke-2)';
-            if (scanResRuang) scanResRuang.textContent = sampingKananData ? `${sampingKananLabel} (${sampingKananData.skor} Poin)` : 'Belum diunggah (unggah foto ke-3)';
-            if (scanResListrik) scanResListrik.textContent = belakangData ? `${belakangLabel} (${belakangData.skor} Poin)` : 'Belum diunggah (unggah foto ke-4)';
+            lastIndividualResults = Array.isArray(data.individual_results) && data.individual_results.length > 0
+                ? data.individual_results
+                : [{
+                    damage_score: (indicators.depan || indicators.dinding || {}).skor ?? 10,
+                    damage_cat: (indicators.depan || indicators.dinding || {}).label || 'Terverifikasi'
+                }];
 
             if (pScanStepsWrap) pScanStepsWrap.classList.add('hidden');
             if (pScanResultCard) pScanResultCard.classList.remove('hidden');
@@ -2055,50 +2149,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 modalWarning.style.display = 'none';
             }
 
-            // Isi hanya indikator yang fotonya diunggah; sisanya tetap kosong
-            if (depanData) {
-                setSelectClosestValue(dindingSelect, depanData.skor);
-                if (tagAiDinding) {
-                    tagAiDinding.classList.remove('hidden');
-                    tagAiDinding.textContent = 'Terpilih: ' + formatDesilOnly(depanData.skor, depanLabel);
-                }
-            } else {
-                resetSingleSelect(dindingSelect, tagAiDinding);
-            }
-
-            if (sampingKiriData) {
-                setSelectClosestValue(lantaiSelect, sampingKiriData.skor);
-                if (tagAiLantai) {
-                    tagAiLantai.classList.remove('hidden');
-                    tagAiLantai.textContent = 'Terpilih: ' + formatDesilOnly(sampingKiriData.skor, sampingKiriLabel);
-                }
-            } else {
-                resetSingleSelect(lantaiSelect, tagAiLantai);
-            }
-
-            if (sampingKananData) {
-                setSelectClosestValue(ruangTamuSelect, sampingKananData.skor);
-                if (tagAiRuang) {
-                    tagAiRuang.classList.remove('hidden');
-                    tagAiRuang.textContent = 'Terpilih: ' + formatDesilOnly(sampingKananData.skor, sampingKananLabel);
-                }
-            } else {
-                resetSingleSelect(ruangTamuSelect, tagAiRuang);
-            }
-
-            if (belakangData) {
-                setSelectClosestValue(listrikSelect, belakangData.skor);
-                if (tagAiListrik) {
-                    tagAiListrik.classList.remove('hidden');
-                    tagAiListrik.textContent = 'Terpilih: ' + formatDesilOnly(belakangData.skor, belakangLabel);
-                }
-            } else {
-                resetSingleSelect(listrikSelect, tagAiListrik);
-            }
-
-            if (pScanStatusText) {
-                pScanStatusText.textContent = `${files.length} Foto Sisi Terverifikasi — ${numPhotos} dari 4 Indikator Terisi`;
-            }
+            // Isi hanya indikator sesuai posisi sisi foto yang diunggah
+            applyIndicatorsByAssignedSides();
 
             // Hitung Ulang Skor Kelayakan Real-Time
             calculateLinearRegression();
@@ -2152,10 +2204,17 @@ document.addEventListener('DOMContentLoaded', () => {
         if (validImages.length === 0) return;
 
         currentUploadedFiles = currentUploadedFiles.concat(validImages);
+        validImages.forEach((vf, offset) => {
+            const idx = currentUploadedFiles.length - validImages.length + offset;
+            if (idx < 4) {
+                currentFileSides[idx] = detectSideFromFilename(vf.name, idx);
+            }
+        });
 
         // Batasi maksimal 4 foto sisi rumah (Depan, Samping Kiri, Samping Kanan, Belakang)
         if (currentUploadedFiles.length > 4) {
             currentUploadedFiles = currentUploadedFiles.slice(0, 4);
+            currentFileSides = currentFileSides.slice(0, 4);
             if (window.triggerToast) { triggerToast('Maksimal 4 foto sisi rumah (Depan, Samping Kiri, Samping Kanan, Belakang).', 'info'); }
         }
 
