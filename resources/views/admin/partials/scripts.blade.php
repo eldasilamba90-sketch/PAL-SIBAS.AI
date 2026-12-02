@@ -358,6 +358,41 @@
         const predDetectionText = document.getElementById('pred-detection-text');
         const predFotoPath = document.getElementById('pred-foto-path');
 
+        function compressAdminImage(fileOrBlob, maxDim = 1024, quality = 0.82) {
+            return new Promise((resolve) => {
+                if (!fileOrBlob || (fileOrBlob.type && !fileOrBlob.type.startsWith('image/'))) {
+                    resolve(fileOrBlob);
+                    return;
+                }
+                const img = new Image();
+                const url = URL.createObjectURL(fileOrBlob);
+                img.onload = () => {
+                    URL.revokeObjectURL(url);
+                    let w = img.naturalWidth || img.width;
+                    let h = img.naturalHeight || img.height;
+                    if (w > maxDim || h > maxDim) {
+                        if (w >= h) {
+                            h = Math.round((h * maxDim) / w);
+                            w = maxDim;
+                        } else {
+                            w = Math.round((w * maxDim) / h);
+                            h = maxDim;
+                        }
+                    }
+                    const canvas = document.createElement('canvas');
+                    canvas.width = Math.max(1, w);
+                    canvas.height = Math.max(1, h);
+                    canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+                    canvas.toBlob((blob) => resolve(blob || fileOrBlob), 'image/jpeg', quality);
+                };
+                img.onerror = () => {
+                    URL.revokeObjectURL(url);
+                    resolve(fileOrBlob);
+                };
+                img.src = url;
+            });
+        }
+
         async function processPhotoDetection(fileOrBlob, filename = 'foto_rumah.jpg') {
             if (!fileOrBlob) return;
 
@@ -371,9 +406,10 @@
             };
             reader.readAsDataURL(fileOrBlob);
 
+            const compressedBlob = await compressAdminImage(fileOrBlob, 1024, 0.82);
             const visionMode = document.getElementById('pred-vision-mode')?.value || 'auto';
             const formData = new FormData();
-            formData.append('foto', fileOrBlob, filename);
+            formData.append('foto', compressedBlob, filename.replace(/\.[^.]+$/, '') + '.jpg');
             formData.append('vision_mode', visionMode);
 
             try {

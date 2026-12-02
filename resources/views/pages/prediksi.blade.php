@@ -1850,6 +1850,50 @@ document.addEventListener('DOMContentLoaded', () => {
         selectEl.dispatchEvent(new Event('change', { bubbles: true }));
     }
 
+    // Kompres & resize gambar di sisi klien agar tidak melebihi batas post_max_size server
+    function compressImageForUpload(file, maxDim = 1024, quality = 0.82) {
+        return new Promise((resolve) => {
+            if (!file || !file.type || !file.type.startsWith('image/')) {
+                resolve(file);
+                return;
+            }
+            const img = new Image();
+            const url = URL.createObjectURL(file);
+            img.onload = () => {
+                URL.revokeObjectURL(url);
+                let w = img.naturalWidth || img.width;
+                let h = img.naturalHeight || img.height;
+                if (w > maxDim || h > maxDim) {
+                    if (w >= h) {
+                        h = Math.round((h * maxDim) / w);
+                        w = maxDim;
+                    } else {
+                        w = Math.round((w * maxDim) / h);
+                        h = maxDim;
+                    }
+                }
+                const canvas = document.createElement('canvas');
+                canvas.width = Math.max(1, w);
+                canvas.height = Math.max(1, h);
+                const ctx = canvas.getContext('2d');
+                ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                canvas.toBlob((blob) => {
+                    if (!blob) {
+                        resolve(file);
+                        return;
+                    }
+                    const baseName = (file.name || 'foto_rumah.jpg').replace(/\.[^.]+$/, '');
+                    resolve(new File([blob], baseName + '.jpg', { type: 'image/jpeg' }));
+                }, 'image/jpeg', quality);
+            };
+            img.onerror = () => {
+                URL.revokeObjectURL(url);
+                resolve(file);
+            };
+            img.src = url;
+        });
+    }
+
     // Analisis Citra Fisik Hunian via Endpoint Backend (Mendukung Multi-Foto)
     async function analyzeMultipleImagesWithAI(files) {
         if (!files || files.length === 0) return;
@@ -1868,14 +1912,16 @@ document.addEventListener('DOMContentLoaded', () => {
         if (pScanStepsWrap) pScanStepsWrap.classList.remove('hidden');
         if (pScanResultCard) pScanResultCard.classList.add('hidden');
         if (pScanBar) pScanBar.style.width = '45%';
-        if (pScanStepTitle) pScanStepTitle.textContent = `Menganalisis ${files.length} foto fisik hunian...`;
+        if (pScanStepTitle) pScanStepTitle.textContent = `Mengompres & menganalisis ${files.length} foto fisik hunian...`;
 
         try {
+            const compressedFiles = await Promise.all(files.map(f => compressImageForUpload(f, 1024, 0.82)));
+            currentFotoFile = compressedFiles[0] || currentFotoFile;
+
             const formData = new FormData();
-            files.forEach((file) => {
+            compressedFiles.forEach((file) => {
                 formData.append('fotos[]', file);
             });
-            formData.append('foto', files[0]);
             const visionModeEl = document.getElementById('p-vision-mode');
             if (visionModeEl) {
                 formData.append('vision_mode', visionModeEl.value || 'auto');
