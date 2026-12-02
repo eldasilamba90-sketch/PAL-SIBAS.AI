@@ -111,6 +111,15 @@ class AdminController extends Controller
         $hasWorldPt = file_exists(storage_path('app/models/yolov8s-worldv2.pt'));
         $totalPrediksi = PrediksiBansos::count();
         $totalBerkasLengkap = DataRumah::all()->filter(fn($w) => $w->berkas_lengkap_count === 4)->count();
+        $quantStats = [
+            'avg_jiwa' => $wargaList->count() > 0 ? round((float) $wargaList->avg('jumlah_jiwa'), 1) : 0,
+            'avg_skor_warga' => $wargaList->count() > 0 ? round((float) $wargaList->avg('skor_ai'), 1) : 0,
+            'avg_skor_prediksi' => $totalPrediksi > 0 ? round((float) PrediksiBansos::avg('total_skor'), 1) : 0,
+            'min_skor_prediksi' => $totalPrediksi > 0 ? round((float) PrediksiBansos::min('total_skor'), 1) : 0,
+            'max_skor_prediksi' => $totalPrediksi > 0 ? round((float) PrediksiBansos::max('total_skor'), 1) : 0,
+            'disetujui_muskel' => $wargaList->where('status_muskel', 'Disetujui Muskel')->count(),
+            'verifikasi_lapangan' => $wargaList->where('status_muskel', 'Verifikasi Lapangan')->count(),
+        ];
         $yoloStatus = [
             'available' => $yoloWeightsExists,
             'model_name' => 'YOLO11n-cls',
@@ -243,7 +252,8 @@ class AdminController extends Controller
             'totalPrediksi',
             'totalBerkasLengkap',
             'initEval',
-            'labelingSummary'
+            'labelingSummary',
+            'quantStats'
         ));
     }
 
