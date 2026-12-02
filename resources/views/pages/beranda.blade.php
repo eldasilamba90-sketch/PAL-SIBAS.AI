@@ -869,7 +869,7 @@
                 </p>
             </div>
 
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-7xl mx-auto">
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 max-w-7xl mx-auto">
                 
                 <!-- Card 1: Desil 1 PKH -->
                 <div class="group relative rounded-3xl border border-slate-200/90 bg-white p-6 sm:p-7 shadow-xs hover:shadow-xl hover:border-rose-300 transition-all duration-200 flex flex-col justify-between overflow-hidden">
@@ -997,16 +997,49 @@
                     </div>
                 </div>
 
+                <!-- Card 4: Desil 4 Mandiri -->
+                <div class="group relative rounded-3xl border border-slate-200/90 bg-white p-6 sm:p-7 shadow-xs hover:shadow-xl hover:border-emerald-300 transition-all duration-200 flex flex-col justify-between overflow-hidden">
+                    <div class="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-emerald-500 to-emerald-600"></div>
+                    <div>
+                        <!-- Header Badges -->
+                        <div class="flex items-center justify-between gap-2 pt-1 mb-4">
+                            <span class="inline-flex items-center rounded-full bg-emerald-600 px-3 py-1 text-[11px] font-bold text-white shadow-xs">
+                                Desil 4 (Skor 0 &ndash; 24)
+                            </span>
+                            <span class="inline-flex items-center rounded-lg bg-slate-100 border border-slate-200 px-2.5 py-1 text-[11px] font-bold text-slate-700">
+                                Non-Bansos
+                            </span>
+                        </div>
+
+                        <!-- Title -->
+                        <h4 class="text-base sm:text-lg font-bold text-slate-900 leading-snug group-hover:text-emerald-700 transition-colors">
+                            Desil 4: Hunian Mandiri / Layak Huni (Tidak Layak Bansos)
+                        </h4>
+
+                        <!-- Alokasi Box -->
+                        <div class="mt-4 rounded-2xl bg-emerald-50/70 border border-emerald-100 p-3.5 flex items-center justify-between">
+                            <span class="text-[11px] font-bold text-emerald-800 uppercase tracking-wide">Status Kelayakan</span>
+                            <span class="text-xs sm:text-sm font-extrabold text-emerald-700">
+                                Mandiri <span class="text-[10px] font-semibold text-emerald-600">/ Layak</span>
+                            </span>
+                        </div>
+
+                        <!-- Description -->
+                        <p class="text-xs text-slate-600 mt-3.5 leading-relaxed">
+                            Keluarga dengan kondisi fisik rumah permanen dan kokoh (tembok beton/plesteran rapi) yang dinilai layak huni secara mandiri serta tidak termasuk prioritas penerima bantuan sosial.
+                        </p>
+                    </div>
+
                     <!-- Footer Dasar Hukum -->
                     <div class="mt-6 pt-3.5 border-t border-slate-100 flex items-center gap-2 text-[11px] text-slate-500">
                         <svg class="h-4 w-4 shrink-0 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
                         </svg>
-                        <span class="truncate"><strong class="text-slate-800">Dasar Hukum:</strong> UU No. 11/2009 &amp; Kepmensos No. 146/2020</span>
+                        <span class="truncate"><strong class="text-slate-800">Dasar Hukum:</strong> Permensos No. 20/2019 &amp; DTKS Kemensos</span>
                     </div>
                 </div>
 
-            </div></div>
+            </div>
         </div>
 
         <!-- 4 Tahap Alur Verifikasi & Validasi Lapangan -->

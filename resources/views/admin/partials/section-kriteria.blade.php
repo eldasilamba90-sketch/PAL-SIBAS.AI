@@ -162,7 +162,7 @@
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
                     <div>
                         <div class="text-xs font-bold text-slate-800">3. Manajemen Kartu Desil — Landasan Hukum &amp; Penyaluran Resmi (/kriteria)</div>
-                        <p class="text-[11px] text-slate-400">Kelola 3 kartu Desil (Desil 1 CPP, Desil 2 BPNT, Desil 3 PKH) beserta alokasi, deskripsi, dan dasar hukum yang tampil di halaman publik.</p>
+                        <p class="text-[11px] text-slate-400">Kelola 4 kartu Desil (Desil 1 PKH, Desil 2 BPNT, Desil 3 Beras CPP, Desil 4 Mandiri) beserta alokasi, deskripsi, dan dasar hukum yang tampil di halaman publik.</p>
                     </div>
                     <div class="flex items-center gap-2 shrink-0">
                         <a href="{{ route('kriteria') }}" target="_blank" class="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 px-3 py-1.5 text-xs font-semibold transition-colors">
@@ -190,7 +190,7 @@
                     ];
                 @endphp
 
-                <div id="cards-regulasi-desil-container" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div id="cards-regulasi-desil-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                     @if(isset($regulasiDesilList) && $regulasiDesilList->count() > 0)
                         @foreach($regulasiDesilList as $reg)
                             @php
