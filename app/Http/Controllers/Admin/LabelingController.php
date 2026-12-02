@@ -136,6 +136,10 @@ class LabelingController extends Controller
     {
         $request = $request ?? request();
         $annotations = $this->getAnnotations();
+        if (empty($annotations)) {
+            $this->seedInitialAnnotations();
+            $annotations = $this->getAnnotations();
+        }
         $filter = $request->query('filter', 'all'); // all, unlabeled, desil_1, desil_2, desil_3, desil_4, bukan_rumah
 
         $stats = [
