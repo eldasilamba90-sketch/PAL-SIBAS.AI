@@ -271,7 +271,12 @@ class LabelingController extends Controller
             return $fallback;
         };
 
-        foreach ($rawFiles as $file) {
+        $relativePaths = $request->input('relative_paths', []);
+        if (!is_array($relativePaths)) {
+            $relativePaths = [];
+        }
+
+        foreach ($rawFiles as $fileIdx => $file) {
             if (!$file || !$file->isValid()) continue;
 
             $origName = $file->getClientOriginalName();
@@ -279,6 +284,12 @@ class LabelingController extends Controller
 
             // 1. Ekstraksi Berkas .ZIP Cepat (Native C ZipArchive::extractTo + Direktori Scan)
             if ($ext === 'zip' || $file->getMimeType() === 'application/zip') {
+                if (!class_exists('ZipArchive')) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'Ekstensi PHP ZipArchive tidak aktif di server.',
+                    ], 500);
+                }
                 $zip = new \ZipArchive();
                 if ($zip->open($file->getRealPath()) === true) {
                     $tempDir = storage_path('app/temp_zip_' . uniqid() . '_' . time());
@@ -349,16 +360,19 @@ class LabelingController extends Controller
                 $cleanName = Str::random(24) . '.' . $imgExt;
                 $file->move($this->imagesDir, $cleanName);
 
+                $relPath = isset($relativePaths[$fileIdx]) ? str_replace('\\', '/', (string) $relativePaths[$fileIdx]) : '';
+                $resolvedLabel = $relPath !== '' ? $resolveSubfolderLabel(dirname($relPath), $defaultLabel) : $defaultLabel;
+
                 $annotations[$cleanName] = [
                     'filename' => $cleanName,
                     'original_name' => $origName,
-                    'label' => $defaultLabel,
-                    'source' => 'admin_upload',
+                    'label' => $resolvedLabel,
+                    'source' => $relPath !== '' ? 'zip_upload' : 'admin_upload',
                     'updated_at' => date('Y-m-d H:i:s'),
                 ];
                 $uploadedCount++;
-                if (isset($classCount[$defaultLabel])) {
-                    $classCount[$defaultLabel]++;
+                if (isset($classCount[$resolvedLabel])) {
+                    $classCount[$resolvedLabel]++;
                 }
             }
         }

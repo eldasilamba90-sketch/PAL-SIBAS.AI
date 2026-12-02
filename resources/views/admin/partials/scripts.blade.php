@@ -1,4 +1,5 @@
 @push('scripts')
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
 <script>
     document.addEventListener('DOMContentLoaded', () => {
         // Modal Tambah Warga
@@ -4506,79 +4507,126 @@
                 }
 
                 const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || document.querySelector('input[name="_token"]')?.value || '{{ csrf_token() }}';
-                const formData = new FormData();
-                formData.append('_token', csrfToken);
-                for (let i = 0; i < fileInput.files.length; i++) {
-                    formData.append('files[]', fileInput.files[i]);
-                }
-                if (defaultLabel) {
-                    formData.append('default_label', defaultLabel);
-                }
 
                 if (btnSubmit) {
                     btnSubmit.disabled = true;
-                    btnSubmit.innerHTML = `<svg class="w-4 h-4 animate-spin inline shrink-0" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path></svg> <span>Mengunggah...</span>`;
+                    btnSubmit.innerHTML = `<svg class="w-4 h-4 animate-spin inline shrink-0" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path></svg> <span>Memproses...</span>`;
                 }
 
                 if (progressWrap) progressWrap.classList.remove('hidden');
                 if (progressBar) progressBar.style.width = '0%';
                 if (progressPct) progressPct.textContent = '0%';
-                if (progressText) progressText.innerHTML = `<span>Mengunggah ${fileInput.files.length} berkas ke server...</span>`;
+                if (progressText) progressText.innerHTML = `<span>Menyiapkan ${fileInput.files.length} berkas...</span>`;
+
+                const sendBatch = (batchItems) => new Promise((resolve, reject) => {
+                    const formData = new FormData();
+                    formData.append('_token', csrfToken);
+                    if (defaultLabel) {
+                        formData.append('default_label', defaultLabel);
+                    }
+                    batchItems.forEach((item) => {
+                        formData.append('files[]', item.blob, item.filename);
+                        if (item.relPath) {
+                            formData.append('relative_paths[]', item.relPath);
+                        }
+                    });
+
+                    const xhr = new XMLHttpRequest();
+                    xhr.open('POST', "{{ route('admin.labeling.upload') }}", true);
+                    xhr.setRequestHeader('X-Requested-With', 'XMLHttpRequest');
+                    xhr.setRequestHeader('Accept', 'application/json');
+                    xhr.setRequestHeader('X-CSRF-TOKEN', csrfToken);
+
+                    xhr.onload = () => {
+                        if (xhr.status === 419) {
+                            triggerToast('Sesi kedaluwarsa (419). Memperbarui halaman...', 'warning');
+                            setTimeout(() => window.location.reload(), 1200);
+                            reject(new Error('Sesi kedaluwarsa (HTTP 419). Memperbarui halaman...'));
+                            return;
+                        }
+                        try {
+                            const data = JSON.parse(xhr.responseText);
+                            if (xhr.status >= 200 && xhr.status < 300 && data.success) {
+                                resolve(data);
+                            } else {
+                                reject(new Error(data.message || `Server mengembalikan status HTTP ${xhr.status}`));
+                            }
+                        } catch (err) {
+                            reject(new Error('Gagal memproses respon server: ' + (xhr.statusText || 'HTTP ' + xhr.status)));
+                        }
+                    };
+                    xhr.onerror = () => reject(new Error('Koneksi terputus saat mengunggah dataset ke server.'));
+                    xhr.ontimeout = () => reject(new Error('Waktu tunggu unggah habis. Silakan coba kembali.'));
+                    xhr.send(formData);
+                });
 
                 try {
-                    const res = await new Promise((resolve, reject) => {
-                        const xhr = new XMLHttpRequest();
-                        xhr.open('POST', "{{ route('admin.labeling.upload') }}", true);
-                        xhr.setRequestHeader('X-Requested-With', 'XMLHttpRequest');
-                        xhr.setRequestHeader('Accept', 'application/json');
-                        xhr.setRequestHeader('X-CSRF-TOKEN', csrfToken);
+                    const uploadQueue = [];
+                    const selectedFiles = Array.from(fileInput.files);
 
-                        if (xhr.upload) {
-                            xhr.upload.onprogress = (evt) => {
-                                if (evt.lengthComputable && evt.total > 0) {
-                                    const pct = Math.round((evt.loaded / evt.total) * 100);
-                                    if (progressBar) progressBar.style.width = pct + '%';
-                                    if (progressPct) progressPct.textContent = pct + '%';
-                                    const loadedMB = (evt.loaded / (1024 * 1024)).toFixed(1);
-                                    const totalMB = (evt.total / (1024 * 1024)).toFixed(1);
-                                    if (progressText) {
-                                        progressText.innerHTML = `<span>Mengunggah berkas (${pct}% — ${loadedMB} MB / ${totalMB} MB)...</span>`;
-                                    }
-                                }
-                            };
-                            xhr.upload.onload = () => {
-                                if (progressBar) progressBar.style.width = '100%';
-                                if (progressPct) progressPct.textContent = '100%';
-                                if (progressText) {
-                                    progressText.innerHTML = `<svg class="w-3.5 h-3.5 animate-spin inline shrink-0 text-indigo-600" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path></svg> <span class="text-indigo-700 font-bold">Mengekstrak berkas &amp; memproses dataset ke Studio...</span>`;
-                                }
-                            };
+                    for (const f of selectedFiles) {
+                        const isZip = f.name.toLowerCase().endsWith('.zip') || f.type === 'application/zip';
+                        if (isZip && window.JSZip) {
+                            if (progressText) progressText.innerHTML = `<span>Mengekstrak arsip ZIP "${f.name}" di browser...</span>`;
+                            const zipObj = await window.JSZip.loadAsync(f);
+                            const entries = Object.values(zipObj.files);
+                            for (const entry of entries) {
+                                if (entry.dir) continue;
+                                const norm = entry.name.replace(/\\/g, '/');
+                                if (norm.includes('__MACOSX') || norm.includes('.DS_Store') || norm.includes('Thumbs.db')) continue;
+                                if (!/\.(jpg|jpeg|png|webp|bmp)$/i.test(norm)) continue;
+
+                                const rawBlob = await entry.async('blob');
+                                const extMatch = norm.match(/\.([a-z0-9]+)$/i);
+                                const ext = extMatch ? extMatch[1].toLowerCase() : 'jpg';
+                                const mime = ext === 'png' ? 'image/png' : (ext === 'webp' ? 'image/webp' : 'image/jpeg');
+                                const typedBlob = new Blob([rawBlob], { type: mime });
+                                const compressed = await compressAdminImage(typedBlob, 1024, 0.85);
+                                const baseName = norm.split('/').pop() || 'img.jpg';
+                                uploadQueue.push({
+                                    blob: compressed,
+                                    filename: baseName.replace(/\.[^.]+$/, '') + '.jpg',
+                                    relPath: norm
+                                });
+                            }
+                        } else if (isZip) {
+                            uploadQueue.push({ blob: f, filename: f.name, relPath: '' });
+                        } else if (/\.(jpg|jpeg|png|webp|bmp)$/i.test(f.name) || (f.type && f.type.startsWith('image/'))) {
+                            const compressed = await compressAdminImage(f, 1024, 0.85);
+                            uploadQueue.push({
+                                blob: compressed,
+                                filename: f.name.replace(/\.[^.]+$/, '') + '.jpg',
+                                relPath: ''
+                            });
                         }
+                    }
 
-                        xhr.onload = () => {
-                            if (xhr.status === 419) {
-                                triggerToast('Sesi kedaluwarsa (419). Memperbarui halaman...', 'warning');
-                                setTimeout(() => window.location.reload(), 1200);
-                                reject(new Error('Sesi kedaluwarsa (HTTP 419). Memperbarui halaman...'));
-                                return;
-                            }
-                            try {
-                                const data = JSON.parse(xhr.responseText);
-                                if (xhr.status >= 200 && xhr.status < 300 && data.success) {
-                                    resolve(data);
-                                } else {
-                                    reject(new Error(data.message || `Server mengembalikan status HTTP ${xhr.status}`));
-                                }
-                            } catch (e) {
-                                reject(new Error('Gagal memproses respon server: ' + (xhr.statusText || 'Format JSON tidak valid')));
-                            }
-                        };
+                    if (uploadQueue.length === 0) {
+                        throw new Error('Tidak ada file gambar (JPG, PNG, WEBP) yang ditemukan di dalam unggahan / ZIP.');
+                    }
 
-                        xhr.onerror = () => reject(new Error('Koneksi terputus saat mengunggah dataset ke server.'));
-                        xhr.ontimeout = () => reject(new Error('Waktu tunggu unggah habis. Silakan coba kembali.'));
+                    const BATCH_SIZE = 10;
+                    let totalUploaded = 0;
+                    const totalItems = uploadQueue.length;
+                    let res = { message: '', count: 0 };
 
-                        xhr.send(formData);
-                    });
+                    for (let i = 0; i < totalItems; i += BATCH_SIZE) {
+                        const batch = uploadQueue.slice(i, i + BATCH_SIZE);
+                        const doneBefore = i;
+                        const pct = Math.min(99, Math.round((doneBefore / totalItems) * 100));
+                        if (progressBar) progressBar.style.width = pct + '%';
+                        if (progressPct) progressPct.textContent = pct + '%';
+                        if (progressText) {
+                            progressText.innerHTML = `<svg class="w-3.5 h-3.5 animate-spin inline shrink-0 text-indigo-600" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path></svg> <span class="text-indigo-700 font-bold">Mengunggah batch ${Math.min(i + BATCH_SIZE, totalItems)} / ${totalItems} foto ke Studio...</span>`;
+                        }
+                        res = await sendBatch(batch);
+                        totalUploaded += (res.uploaded_count || res.count || batch.length);
+                    }
+
+                    if (progressBar) progressBar.style.width = '100%';
+                    if (progressPct) progressPct.textContent = '100%';
+                    res.message = `Berhasil mengunggah ${totalUploaded} foto citra ke Studio Labeling.`;
+                    res.count = totalUploaded;
 
                     formLabelingUpload.reset();
                     updateLabelingDropzoneState(null);
