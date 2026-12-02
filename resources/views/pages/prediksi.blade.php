@@ -1017,6 +1017,23 @@
                     <div class="h-6 w-6 animate-spin rounded-full border-2 border-emerald-400 border-t-transparent"></div>
                     <span>Mengakses kamera perangkat...</span>
                 </div>
+                <div id="p-camera-fallback-box" class="hidden absolute inset-0 flex flex-col items-center justify-center bg-slate-950/95 p-5 text-center gap-3">
+                    <div class="flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-500/20 text-amber-400">
+                        <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+                    </div>
+                    <p id="p-camera-error-msg" class="text-xs text-slate-200 leading-relaxed max-w-xs">
+                        Izin kamera browser ditutup atau belum diizinkan. Gunakan kamera bawaan perangkat di bawah ini:
+                    </p>
+                    <div class="flex flex-wrap items-center justify-center gap-2">
+                        <label for="p-camera-fallback-input" class="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 px-4 py-2 text-xs font-bold text-white cursor-pointer shadow-md transition-all active:scale-95">
+                            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                            <span>Buka Kamera Bawaan</span>
+                        </label>
+                        <button type="button" id="btn-p-camera-retry" class="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-800 hover:bg-slate-700 px-3.5 py-2 text-xs font-semibold text-slate-200 cursor-pointer">
+                            Coba Lagi
+                        </button>
+                    </div>
+                </div>
             </div>
 
             <div class="flex items-center justify-between gap-2 px-4 py-3.5 bg-slate-900 border-t border-slate-800">
@@ -2210,9 +2227,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 modalWarning.style.display = 'none';
             }
             resetFotoPreview(false);
-            setTimeout(() => {
-                if (tahap2FotoInput) tahap2FotoInput.click();
-            }, 100);
+            if (tahap2FotoInput) tahap2FotoInput.click();
         });
     }
 
@@ -2466,7 +2481,10 @@ document.addEventListener('DOMContentLoaded', () => {
     const cameraVideo = document.getElementById('p-camera-video');
     const cameraCanvas = document.getElementById('p-camera-canvas');
     const cameraLoading = document.getElementById('p-camera-loading');
+    const cameraFallbackBox = document.getElementById('p-camera-fallback-box');
+    const cameraErrorMsg = document.getElementById('p-camera-error-msg');
     const cameraFallbackInput = document.getElementById('p-camera-fallback-input');
+    const btnCameraRetry = document.getElementById('btn-p-camera-retry');
     const btnCameraClose = document.getElementById('btn-p-camera-close');
     const btnCameraCancel = document.getElementById('btn-p-camera-cancel');
     const btnCameraSwitch = document.getElementById('btn-p-camera-switch');
@@ -2494,14 +2512,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
     async function startCameraStream() {
         stopCameraStream();
+        if (cameraFallbackBox) cameraFallbackBox.classList.add('hidden');
         if (cameraLoading) cameraLoading.classList.remove('hidden');
 
         if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-            closeCameraModal();
-            if (cameraFallbackInput) {
-                cameraFallbackInput.value = '';
-                cameraFallbackInput.click();
-            }
+            if (cameraLoading) cameraLoading.classList.add('hidden');
+            if (cameraErrorMsg) cameraErrorMsg.textContent = 'Kamera live tidak didukung di browser ini. Tekan tombol di bawah untuk membuka kamera bawaan perangkat.';
+            if (cameraFallbackBox) cameraFallbackBox.classList.remove('hidden');
             return;
         }
 
@@ -2517,14 +2534,12 @@ document.addEventListener('DOMContentLoaded', () => {
             }
             if (cameraLoading) cameraLoading.classList.add('hidden');
         } catch (err) {
-            console.warn('WebRTC camera unavailable, falling back to native input:', err);
-            closeCameraModal();
-            if (cameraFallbackInput) {
-                cameraFallbackInput.value = '';
-                cameraFallbackInput.click();
-            } else if (window.triggerToast) {
-                triggerToast('Izin kamera ditolak atau tidak tersedia pada perangkat ini.', 'warning');
+            console.warn('WebRTC camera unavailable:', err);
+            if (cameraLoading) cameraLoading.classList.add('hidden');
+            if (cameraErrorMsg) {
+                cameraErrorMsg.textContent = 'Izin kamera browser ditutup atau ditolak. Izinkan akses kamera di pengaturan situs atau tekan "Buka Kamera Bawaan" di bawah.';
             }
+            if (cameraFallbackBox) cameraFallbackBox.classList.remove('hidden');
         }
     }
 
@@ -2546,6 +2561,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (btnCameraClose) btnCameraClose.addEventListener('click', closeCameraModal);
     if (btnCameraCancel) btnCameraCancel.addEventListener('click', closeCameraModal);
+    if (btnCameraRetry) btnCameraRetry.addEventListener('click', startCameraStream);
 
     if (btnCameraSwitch) {
         btnCameraSwitch.addEventListener('click', () => {
@@ -2575,6 +2591,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (cameraFallbackInput) {
         cameraFallbackInput.addEventListener('change', (e) => {
             if (e.target.files && e.target.files.length > 0) {
+                closeCameraModal();
                 processUploadedFiles(e.target.files);
             }
         });
