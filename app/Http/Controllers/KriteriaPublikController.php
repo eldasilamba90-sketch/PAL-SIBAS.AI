@@ -45,6 +45,22 @@ class KriteriaPublikController extends Controller
         );
 
         $faqs = Faq::where('status_aktif', true)->orderBy('urutan')->orderBy('id')->get();
+        RegulasiDesil::firstOrCreate(
+            ['kode_desil' => 'desil_4'],
+            [
+                'badge_desil' => 'Desil 4 (Skor 0 – 24)',
+                'lembaga' => 'Mandiri / Non-Bansos',
+                'judul' => 'Desil 4: Hunian Mandiri / Layak Huni (Non-Bansos)',
+                'label_alokasi' => 'Status Kelayakan',
+                'nilai_alokasi' => 'Mandiri',
+                'satuan_alokasi' => '/ Layak Huni',
+                'deskripsi' => 'Keluarga dengan kondisi fisik rumah permanen dan kokoh (tembok beton/plesteran rapi) yang dinilai layak huni secara mandiri serta tidak termasuk prioritas penerima bantuan sosial.',
+                'dasar_hukum' => 'Permensos No. 20/2019 & DTKS Kemensos',
+                'warna' => 'emerald',
+                'urutan' => 4,
+                'status_aktif' => true,
+            ]
+        );
         $regulasiDesilList = RegulasiDesil::where('status_aktif', true)->orderBy('urutan')->orderBy('id')->get();
 
         return view('pages.kriteria', compact(

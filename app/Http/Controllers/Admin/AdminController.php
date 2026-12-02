@@ -59,6 +59,22 @@ class AdminController extends Controller
         // Ambil data kriteria, regulasi Desil, dan bobot indikator fisik riil dari database
         $kriteriaList = KriteriaIndikator::orderBy('id_kriteria', 'asc')->get();
         $kriteriaGrouped = $kriteriaList->groupBy('nama_indikator');
+        \App\Models\RegulasiDesil::firstOrCreate(
+            ['kode_desil' => 'desil_4'],
+            [
+                'badge_desil' => 'Desil 4 (Skor 0 – 24)',
+                'lembaga' => 'Mandiri / Non-Bansos',
+                'judul' => 'Desil 4: Hunian Mandiri / Layak Huni (Non-Bansos)',
+                'label_alokasi' => 'Status Kelayakan',
+                'nilai_alokasi' => 'Mandiri',
+                'satuan_alokasi' => '/ Layak Huni',
+                'deskripsi' => 'Keluarga dengan kondisi fisik rumah permanen dan kokoh (tembok beton/plesteran rapi) yang dinilai layak huni secara mandiri serta tidak termasuk prioritas penerima bantuan sosial.',
+                'dasar_hukum' => 'Permensos No. 20/2019 & DTKS Kemensos',
+                'warna' => 'emerald',
+                'urutan' => 4,
+                'status_aktif' => true,
+            ]
+        );
         $regulasiDesilList = \App\Models\RegulasiDesil::orderBy('urutan')->orderBy('id')->get();
 
         // Ambil data FAQ dari database riil
