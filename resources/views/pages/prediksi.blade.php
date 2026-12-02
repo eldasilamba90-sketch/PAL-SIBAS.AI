@@ -460,7 +460,6 @@
                                             <svg class="h-3 w-3 text-slate-400" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M5 9V7a5 5 0 0110 0v2a2 2 0 012 2v5a2 2 0 01-2 2H5a2 2 0 01-2-2v-5a2 2 0 012-2zm8-2v2H7V7a3 3 0 016 0z" clip-rule="evenodd"/></svg>
                                             Otomatis Foto
                                         </span>
-                                        <span id="{{ $cfg['tag'] }}" class="hidden inline-flex items-center rounded-md bg-emerald-50 border border-emerald-300 text-emerald-800 px-2.5 py-0.5 text-[9px] font-bold">Terpilih dari Foto</span>
                                     </div>
                                 </div>
                                 
@@ -509,6 +508,9 @@
                                         <option value="0" data-label="Kokoh / Baik">Kokoh / Baik (+0 Poin)</option>
                                     @endif
                                 </select>
+                            </div>
+                            <div class="mt-2">
+                                <span id="{{ $cfg['tag'] }}" class="hidden inline-flex items-center rounded-md bg-emerald-50 border border-emerald-300 text-emerald-800 px-2.5 py-0.5 text-[10px] font-bold">Terpilih: Desil</span>
                             </div>
                             </div>
                         @endforeach
@@ -2040,22 +2042,32 @@ document.addEventListener('DOMContentLoaded', () => {
             setSelectClosestValue(ruangTamuSelect, sampingKananData.skor);
             setSelectClosestValue(listrikSelect, belakangData.skor);
 
-            // Tampilkan Badge Terisi Otomatis di Ke-4 Indikator
+            const formatDesilOnly = (skor, lbl) => {
+                const match = (lbl || '').match(/Desil\s*[1-4]/i);
+                if (match) return match[0].replace(/\s+/g, ' ').replace(/^d/i, 'D');
+                const num = parseFloat(skor);
+                if (num >= 25) return 'Desil 1';
+                if (num >= 15) return 'Desil 2';
+                if (num >= 10) return 'Desil 3';
+                return 'Desil 4';
+            };
+
+            // Tampilkan Badge Terisi Otomatis di Ke-4 Indikator (hanya Desil)
             if (tagAiDinding) {
                 tagAiDinding.classList.remove('hidden');
-                tagAiDinding.textContent = 'Terpilih: ' + depanLabel;
+                tagAiDinding.textContent = 'Terpilih: ' + formatDesilOnly(depanData.skor, depanLabel);
             }
             if (tagAiLantai) {
                 tagAiLantai.classList.remove('hidden');
-                tagAiLantai.textContent = 'Terpilih: ' + sampingKiriLabel;
+                tagAiLantai.textContent = 'Terpilih: ' + formatDesilOnly(sampingKiriData.skor, sampingKiriLabel);
             }
             if (tagAiRuang) {
                 tagAiRuang.classList.remove('hidden');
-                tagAiRuang.textContent = 'Terpilih: ' + sampingKananLabel;
+                tagAiRuang.textContent = 'Terpilih: ' + formatDesilOnly(sampingKananData.skor, sampingKananLabel);
             }
             if (tagAiListrik) {
                 tagAiListrik.classList.remove('hidden');
-                tagAiListrik.textContent = 'Terpilih: ' + belakangLabel;
+                tagAiListrik.textContent = 'Terpilih: ' + formatDesilOnly(belakangData.skor, belakangLabel);
             }
 
             if (pScanStatusText) {
