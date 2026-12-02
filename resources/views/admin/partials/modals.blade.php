@@ -640,16 +640,19 @@
 
         <!-- Dokumen Berita Acara Siap Cetak -->
         <div id="ba-print-area" class="space-y-4 text-xs text-slate-800 p-5 border border-slate-200 rounded-xl bg-white print:border-none print:p-0">
-            <div class="border-b-[3px] border-slate-900 pb-0.5">
-                <div class="border-b border-slate-900 pb-3 flex items-center justify-between gap-3">
-                    <img src="{{ asset('images/logo-barru-original.png') }}" alt="Logo Kabupaten Barru" class="h-14 w-auto object-contain shrink-0">
-                    <div class="flex-1 text-center leading-tight">
-                        <div class="font-bold text-[11px] tracking-[0.12em] uppercase text-slate-800">PEMERINTAH KABUPATEN BARRU</div>
-                        <div class="font-bold text-[11px] tracking-wider uppercase text-slate-700 mt-0.5">KECAMATAN MALLUSETASI</div>
-                        <div class="font-black text-base uppercase text-slate-950 tracking-wide mt-0.5">KELURAHAN PALANRO</div>
-                        <div class="text-[9.5px] text-slate-600 mt-0.5">Jl. Andi Bau Massepe, Kel. Palanro, Kec. Mallusetasi, Kab. Barru, Sulawesi Selatan 90753</div>
+            <div class="border-b-[3px] border-slate-950 pb-0.5">
+                <div class="border-b border-slate-950 pb-1.5">
+                    <div class="flex items-center justify-between gap-3">
+                        <img src="{{ asset('images/logo-barru-original.png') }}" alt="Logo Kabupaten Barru" class="h-14 w-auto object-contain shrink-0">
+                        <div class="flex-1 text-center leading-tight">
+                            <div class="font-semibold text-xs tracking-[0.06em] uppercase text-slate-900">PEMERINTAH KABUPATEN BARRU</div>
+                            <div class="font-semibold text-xs tracking-[0.06em] uppercase text-slate-900 mt-0.5">KECAMATAN MALLUSETASI</div>
+                            <div class="font-black text-base uppercase text-slate-950 tracking-wide mt-0.5">KELURAHAN PALANRO</div>
+                            <div class="text-[10.5px] text-slate-800 font-medium mt-0.5">Jl. Veteran No. 01 Palanro</div>
+                        </div>
+                        <div class="w-14 shrink-0"></div>
                     </div>
-                    <img src="{{ asset('images/logo-palanro-symbol.png') }}" alt="Logo PAL-SIBAS.AI" class="h-12 w-auto object-contain shrink-0 opacity-90">
+                    <div class="text-right text-[10px] font-bold text-slate-950 mt-0.5">Kode Pos : 90753</div>
                 </div>
             </div>
 

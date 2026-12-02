@@ -779,19 +779,19 @@
         <div id="dokumen-cetak-berita-acara" class="hidden print:flex print:flex-col print:justify-between print:min-h-[260mm] w-full max-w-4xl mx-auto bg-white p-6 text-slate-900 font-sans">
             <div>
                 <!-- Kop Surat Resmi Pemerintah Kabupaten Barru - Kelurahan Palanro -->
-                <div class="mb-4 border-b-[3px] border-slate-900 pb-0.5">
-                    <div class="border-b border-slate-900 pb-3">
+                <div class="mb-4 border-b-[3px] border-slate-950 pb-0.5">
+                    <div class="border-b border-slate-950 pb-1.5">
                         <div class="flex items-center justify-between gap-4">
-                            <img src="{{ asset('images/logo-barru-original.png') }}" alt="Logo Kabupaten Barru" class="h-18 w-auto object-contain shrink-0">
+                            <img src="{{ asset('images/logo-barru-original.png') }}" alt="Logo Kabupaten Barru" class="h-16 w-auto object-contain shrink-0">
                             <div class="flex-1 text-center leading-tight">
-                                <p class="text-[11px] font-bold uppercase tracking-[0.14em] text-slate-800">Pemerintah Kabupaten Barru</p>
-                                <p class="text-[11px] font-bold uppercase tracking-[0.12em] text-slate-700 mt-0.5">Kecamatan Mallusetasi</p>
-                                <h2 class="text-lg font-black uppercase text-slate-950 tracking-wide mt-0.5">Kelurahan Palanro</h2>
-                                <p class="text-[9.5px] text-slate-600 font-medium mt-1">Jl. Andi Bau Massepe, Kel. Palanro, Kec. Mallusetasi, Kab. Barru, Sulawesi Selatan 90753</p>
-                                <p class="text-[8.5px] text-slate-500 mt-0.5">Sistem Informasi &amp; Evaluasi Kelayakan Bantuan Sosial (PAL-SIBAS.AI)</p>
+                                <p class="text-sm font-semibold uppercase tracking-[0.06em] text-slate-900">PEMERINTAH KABUPATEN BARRU</p>
+                                <p class="text-sm font-semibold uppercase tracking-[0.06em] text-slate-900 mt-0.5">KECAMATAN MALLUSETASI</p>
+                                <h2 class="text-lg font-black uppercase text-slate-950 tracking-wide mt-0.5">KELURAHAN PALANRO</h2>
+                                <p class="text-[11px] text-slate-800 font-medium mt-0.5">Jl. Veteran No. 01 Palanro</p>
                             </div>
-                            <img src="{{ asset('images/logo-palanro-symbol.png') }}" alt="Logo PAL-SIBAS.AI" class="h-14 w-auto object-contain shrink-0 opacity-90">
+                            <div class="w-16 shrink-0"></div>
                         </div>
+                        <div class="text-right text-[10px] font-bold text-slate-950 mt-0.5">Kode Pos : 90753</div>
                     </div>
                 </div>
 
