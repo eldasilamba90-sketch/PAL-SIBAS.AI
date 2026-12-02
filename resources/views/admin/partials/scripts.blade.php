@@ -1420,6 +1420,38 @@
         }
 
         // Form Training Execution & Live Progress Pipeline
+        const selectSplitRatio = document.getElementById('select-split-ratio');
+        const splitRatioHint = document.getElementById('split-ratio-laptop-hint');
+        const selectYoloEpochs = document.getElementById('select-yolo-epochs');
+
+        function updateLaptopSplitProfile() {
+            if (!selectSplitRatio || !splitRatioHint) return;
+            const val = parseInt(selectSplitRatio.value, 10) || 10;
+            if (val <= 10) {
+                splitRatioHint.textContent = '★ Mode Ringan Laptop: 10 sampel/kelas (Batch 4, 128px) — aman & cepat untuk laptop.';
+                splitRatioHint.className = 'mt-1 text-[10px] text-emerald-700 font-medium';
+                if (selectYoloEpochs && !selectYoloEpochs.dataset.userEdited) selectYoloEpochs.value = '3';
+            } else if (val <= 100) {
+                splitRatioHint.textContent = `Mode Seimbang Laptop: ${val} sampel/kelas (Batch 8, 128px) — cocok untuk laptop RAM ≥ 8 GB.`;
+                splitRatioHint.className = 'mt-1 text-[10px] text-blue-700 font-medium';
+                if (selectYoloEpochs && !selectYoloEpochs.dataset.userEdited) selectYoloEpochs.value = '5';
+            } else {
+                splitRatioHint.textContent = `Mode Performa Tinggi: ${val} sampel/kelas (Batch 16, 160px) — disarankan untuk spesifikasi tinggi.`;
+                splitRatioHint.className = 'mt-1 text-[10px] text-amber-700 font-medium';
+                if (selectYoloEpochs && !selectYoloEpochs.dataset.userEdited) selectYoloEpochs.value = '8';
+            }
+        }
+
+        if (selectYoloEpochs) {
+            selectYoloEpochs.addEventListener('change', () => {
+                selectYoloEpochs.dataset.userEdited = '1';
+            });
+        }
+        if (selectSplitRatio) {
+            selectSplitRatio.addEventListener('change', updateLaptopSplitProfile);
+            updateLaptopSplitProfile();
+        }
+
         const formTraining = document.getElementById('form-training-model');
         const liveContainer = document.getElementById('container-training-live');
         const liveProgressTitle = document.getElementById('live-step-title');
@@ -1590,7 +1622,9 @@
                 liveProgressPct.textContent = '10%';
                 setStepPill(1, 'processing');
 
+                const activeSplitVal = selectSplitRatio ? selectSplitRatio.value : '10';
                 appendLog(`[INISIALISASI] Memulai proses dataset ${selectedFormat.toUpperCase()}...`, 'text-slate-200');
+                appendLog(`[LAPTOP ADAPTIF] Kapasitas dipilih: ${activeSplitVal} sampel/kelas.`, 'text-emerald-300');
 
                 // Pra-pemrosesan: Jika pengguna memilih kumpulan file foto langsung, optimasi resolusi ke 640px via canvas agar upload ringan & instan (< 10 MB)
                 let filesToUpload = [];

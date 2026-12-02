@@ -1075,6 +1075,9 @@ class TrainingController extends Controller
             throw new \Exception('Skrip pelatihan YOLO11n-cls tidak ditemukan di server.');
         }
 
+        $laptopLimit = is_numeric($splitRatio) ? (int) $splitRatio : 10;
+        $adaptiveImgsz = $laptopLimit >= 150 ? '160' : '128';
+
         $cmdParts = [
             escapeshellarg($pythonPath),
             escapeshellarg($scriptPath),
@@ -1082,7 +1085,7 @@ class TrainingController extends Controller
             '--label', escapeshellarg($label),
             '--split', escapeshellarg($splitRatio),
             '--epochs', (string) $epochs,
-            '--imgsz', '128',
+            '--imgsz', $adaptiveImgsz,
             '--session-name', escapeshellarg($namaDataset),
         ];
 

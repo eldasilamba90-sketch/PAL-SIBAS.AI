@@ -299,7 +299,7 @@
                                 <option value="450">450 Sampel / Kelas</option>
                                 <option value="500">500 Sampel / Kelas</option>
                             </select>
-                            <p class="mt-1 text-[10px] text-emerald-700 font-medium">&#9733; 10 direkomendasikan agar proses training menyesuaikan kapasitas laptop.</p>
+                            <p id="split-ratio-laptop-hint" class="mt-1 text-[10px] text-emerald-700 font-medium">&#9733; Mode Ringan Laptop: 10 sampel/kelas (Batch 4, 128px) — aman &amp; cepat untuk laptop.</p>
                         </div>
 
                         <!-- Target Prediksi Variabel Y -->
