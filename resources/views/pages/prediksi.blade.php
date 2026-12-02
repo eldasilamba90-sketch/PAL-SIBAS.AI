@@ -2003,25 +2003,43 @@ document.addEventListener('DOMContentLoaded', () => {
             if (pScanStepTitle) pScanStepTitle.textContent = 'Verifikasi dan ekstraksi 4 indikator selesai.';
 
             const indicators = data.extracted_indicators || {};
-            
-            // Ekstraksi 4 Indikator Faktual
-            const depanData = indicators.depan || indicators.dinding || { skor: 15, label: 'Kayu Semi Permanen / Seng' };
-            const sampingKiriData = indicators.samping_kiri || indicators.lantai || { skor: 15, label: 'Semen Plesteran Retak' };
-            const sampingKananData = indicators.samping_kanan || indicators.ruang_tamu || { skor: 15, label: 'Semi Terbuka / Sekat Tipis' };
-            const belakangData = indicators.belakang || indicators.listrik || { skor: 15, label: 'Dinding Papan / Terbuka Sebagian' };
+            const numPhotos = parseInt(data.num_photos || files.length || 1, 10);
 
             const cleanLabel = (lbl) => (lbl || '').replace(/\s*\(\+?\d+.*?\)/i, '');
+            const formatDesilOnly = (skor, lbl) => {
+                const match = (lbl || '').match(/Desil\s*[1-4]/i);
+                if (match) return match[0].replace(/\s+/g, ' ').replace(/^d/i, 'D');
+                const num = parseFloat(skor);
+                if (num >= 25) return 'Desil 1';
+                if (num >= 15) return 'Desil 2';
+                if (num >= 10) return 'Desil 3';
+                return 'Desil 4';
+            };
 
-            const depanLabel = cleanLabel(depanData.label);
-            const sampingKiriLabel = cleanLabel(sampingKiriData.label);
-            const sampingKananLabel = cleanLabel(sampingKananData.label);
-            const belakangLabel = cleanLabel(belakangData.label);
+            const resetSingleSelect = (sel, tagEl) => {
+                if (sel) {
+                    sel.selectedIndex = 0;
+                    sel.classList.remove('bg-white', 'text-slate-900', 'border-blue-500');
+                    sel.classList.add('bg-slate-100/70', 'text-slate-700');
+                }
+                if (tagEl) tagEl.classList.add('hidden');
+            };
+
+            const depanData = indicators.depan || indicators.dinding || null;
+            const sampingKiriData = (numPhotos >= 2) ? (indicators.samping_kiri || indicators.lantai || null) : null;
+            const sampingKananData = (numPhotos >= 3) ? (indicators.samping_kanan || indicators.ruang_tamu || null) : null;
+            const belakangData = (numPhotos >= 4) ? (indicators.belakang || indicators.listrik || null) : null;
+
+            const depanLabel = depanData ? cleanLabel(depanData.label) : 'Belum diunggah';
+            const sampingKiriLabel = sampingKiriData ? cleanLabel(sampingKiriData.label) : 'Belum diunggah';
+            const sampingKananLabel = sampingKananData ? cleanLabel(sampingKananData.label) : 'Belum diunggah';
+            const belakangLabel = belakangData ? cleanLabel(belakangData.label) : 'Belum diunggah';
 
             // Tampilkan Label Hasil Ekstraksi di Modal
-            if (scanResDinding) scanResDinding.textContent = `${depanLabel} (${depanData.skor} Poin)`;
-            if (scanResLantai) scanResLantai.textContent = `${sampingKiriLabel} (${sampingKiriData.skor} Poin)`;
-            if (scanResRuang) scanResRuang.textContent = `${sampingKananLabel} (${sampingKananData.skor} Poin)`;
-            if (scanResListrik) scanResListrik.textContent = `${belakangLabel} (${belakangData.skor} Poin)`;
+            if (scanResDinding) scanResDinding.textContent = depanData ? `${depanLabel} (${depanData.skor} Poin)` : 'Belum diunggah';
+            if (scanResLantai) scanResLantai.textContent = sampingKiriData ? `${sampingKiriLabel} (${sampingKiriData.skor} Poin)` : 'Belum diunggah (unggah foto ke-2)';
+            if (scanResRuang) scanResRuang.textContent = sampingKananData ? `${sampingKananLabel} (${sampingKananData.skor} Poin)` : 'Belum diunggah (unggah foto ke-3)';
+            if (scanResListrik) scanResListrik.textContent = belakangData ? `${belakangLabel} (${belakangData.skor} Poin)` : 'Belum diunggah (unggah foto ke-4)';
 
             if (pScanStepsWrap) pScanStepsWrap.classList.add('hidden');
             if (pScanResultCard) pScanResultCard.classList.remove('hidden');
@@ -2036,42 +2054,49 @@ document.addEventListener('DOMContentLoaded', () => {
                 modalWarning.style.display = 'none';
             }
 
-            // Isi Ke-4 Dropdown Kriteria Fisik Hunian Otomatis
-            setSelectClosestValue(dindingSelect, depanData.skor);
-            setSelectClosestValue(lantaiSelect, sampingKiriData.skor);
-            setSelectClosestValue(ruangTamuSelect, sampingKananData.skor);
-            setSelectClosestValue(listrikSelect, belakangData.skor);
+            // Isi hanya indikator yang fotonya diunggah; sisanya tetap kosong
+            if (depanData) {
+                setSelectClosestValue(dindingSelect, depanData.skor);
+                if (tagAiDinding) {
+                    tagAiDinding.classList.remove('hidden');
+                    tagAiDinding.textContent = 'Terpilih: ' + formatDesilOnly(depanData.skor, depanLabel);
+                }
+            } else {
+                resetSingleSelect(dindingSelect, tagAiDinding);
+            }
 
-            const formatDesilOnly = (skor, lbl) => {
-                const match = (lbl || '').match(/Desil\s*[1-4]/i);
-                if (match) return match[0].replace(/\s+/g, ' ').replace(/^d/i, 'D');
-                const num = parseFloat(skor);
-                if (num >= 25) return 'Desil 1';
-                if (num >= 15) return 'Desil 2';
-                if (num >= 10) return 'Desil 3';
-                return 'Desil 4';
-            };
+            if (sampingKiriData) {
+                setSelectClosestValue(lantaiSelect, sampingKiriData.skor);
+                if (tagAiLantai) {
+                    tagAiLantai.classList.remove('hidden');
+                    tagAiLantai.textContent = 'Terpilih: ' + formatDesilOnly(sampingKiriData.skor, sampingKiriLabel);
+                }
+            } else {
+                resetSingleSelect(lantaiSelect, tagAiLantai);
+            }
 
-            // Tampilkan Badge Terisi Otomatis di Ke-4 Indikator (hanya Desil)
-            if (tagAiDinding) {
-                tagAiDinding.classList.remove('hidden');
-                tagAiDinding.textContent = 'Terpilih: ' + formatDesilOnly(depanData.skor, depanLabel);
+            if (sampingKananData) {
+                setSelectClosestValue(ruangTamuSelect, sampingKananData.skor);
+                if (tagAiRuang) {
+                    tagAiRuang.classList.remove('hidden');
+                    tagAiRuang.textContent = 'Terpilih: ' + formatDesilOnly(sampingKananData.skor, sampingKananLabel);
+                }
+            } else {
+                resetSingleSelect(ruangTamuSelect, tagAiRuang);
             }
-            if (tagAiLantai) {
-                tagAiLantai.classList.remove('hidden');
-                tagAiLantai.textContent = 'Terpilih: ' + formatDesilOnly(sampingKiriData.skor, sampingKiriLabel);
-            }
-            if (tagAiRuang) {
-                tagAiRuang.classList.remove('hidden');
-                tagAiRuang.textContent = 'Terpilih: ' + formatDesilOnly(sampingKananData.skor, sampingKananLabel);
-            }
-            if (tagAiListrik) {
-                tagAiListrik.classList.remove('hidden');
-                tagAiListrik.textContent = 'Terpilih: ' + formatDesilOnly(belakangData.skor, belakangLabel);
+
+            if (belakangData) {
+                setSelectClosestValue(listrikSelect, belakangData.skor);
+                if (tagAiListrik) {
+                    tagAiListrik.classList.remove('hidden');
+                    tagAiListrik.textContent = 'Terpilih: ' + formatDesilOnly(belakangData.skor, belakangLabel);
+                }
+            } else {
+                resetSingleSelect(listrikSelect, tagAiListrik);
             }
 
             if (pScanStatusText) {
-                pScanStatusText.textContent = `${files.length} Foto Sisi Terverifikasi — 4 Indikator Terisi Otomatis`;
+                pScanStatusText.textContent = `${files.length} Foto Sisi Terverifikasi — ${numPhotos} dari 4 Indikator Terisi`;
             }
 
             // Hitung Ulang Skor Kelayakan Real-Time

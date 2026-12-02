@@ -953,44 +953,8 @@ def analyze_housing_batch(image_paths, vision_mode="auto"):
         }
     }
 
-    # Penentuan skor 4 indikator berdasarkan foto yang diunggah
-    if n >= 4:
-        s_depan = results[0]["damage_score"]
-        s_kiri = results[1]["damage_score"]
-        s_kanan = results[2]["damage_score"]
-        s_belakang = results[3]["damage_score"]
-        r_depan = f"Foto Tampak Depan: {results[0]['reason']}"
-        r_kiri = f"Foto Samping Kiri: {results[1]['reason']}"
-        r_kanan = f"Foto Samping Kanan: {results[2]['reason']}"
-        r_belakang = f"Foto Belakang: {results[3]['reason']}"
-    elif n == 3:
-        s_depan = results[0]["damage_score"]
-        s_kiri = results[1]["damage_score"]
-        s_kanan = results[2]["damage_score"]
-        s_belakang = results[1]["damage_score"] if results[1]["damage_score"] >= results[2]["damage_score"] else results[2]["damage_score"]
-        r_depan = f"Foto Tampak Depan: {results[0]['reason']}"
-        r_kiri = f"Foto Samping Kiri: {results[1]['reason']}"
-        r_kanan = f"Foto Samping Kanan: {results[2]['reason']}"
-        r_belakang = "Diestimasi konsisten dengan pengamatan dinding samping hunian."
-    elif n == 2:
-        s_depan = results[0]["damage_score"]
-        s_kiri = results[1]["damage_score"]
-        s_kanan = results[1]["damage_score"]
-        s_belakang = results[1]["damage_score"]
-        r_depan = f"Foto Tampak Depan: {results[0]['reason']}"
-        r_kiri = f"Foto Samping Kiri: {results[1]['reason']}"
-        r_kanan = "Diestimasi konsisten dengan pengamatan dinding samping hunian."
-        r_belakang = "Diestimasi konsisten dengan pengamatan dinding samping hunian."
-    else:
-        base_score = results[0]["damage_score"]
-        s_depan = base_score
-        s_kiri = base_score
-        s_kanan = base_score
-        s_belakang = base_score
-        r_depan = f"Foto Hunian: {results[0]['reason']}"
-        r_kiri = "Disesuaikan dengan tingkat kelayakan bangunan pada foto hunian."
-        r_kanan = "Disesuaikan dengan tingkat kelayakan bangunan pada foto hunian."
-        r_belakang = "Disesuaikan dengan tingkat kelayakan bangunan pada foto hunian."
+    s_depan = results[0]["damage_score"]
+    r_depan = f"Foto Tampak Depan: {results[0]['reason']}"
 
     extracted = {
         "depan": {
@@ -999,41 +963,56 @@ def analyze_housing_batch(image_paths, vision_mode="auto"):
             "confidence": 0.90,
             "reason": r_depan
         },
-        "samping_kiri": {
-            "skor": s_kiri,
-            "label": f"{labels_map['samping_kiri'][s_kiri]} (+{s_kiri} Poin)",
-            "confidence": 0.88,
-            "reason": r_kiri
-        },
-        "samping_kanan": {
-            "skor": s_kanan,
-            "label": f"{labels_map['samping_kanan'][s_kanan]} (+{s_kanan} Poin)",
-            "confidence": 0.88,
-            "reason": r_kanan
-        },
-        "belakang": {
-            "skor": s_belakang,
-            "label": f"{labels_map['belakang'][s_belakang]} (+{s_belakang} Poin)",
-            "confidence": 0.89,
-            "reason": r_belakang
-        },
         "dinding": {
             "skor": s_depan,
             "label": f"{labels_map['depan'][s_depan]} (+{s_depan} Poin)"
         },
-        "lantai": {
+        "samping_kiri": None,
+        "lantai": None,
+        "samping_kanan": None,
+        "ruang_tamu": None,
+        "belakang": None,
+        "listrik": None,
+    }
+
+    if n >= 2:
+        s_kiri = results[1]["damage_score"]
+        extracted["samping_kiri"] = {
+            "skor": s_kiri,
+            "label": f"{labels_map['samping_kiri'][s_kiri]} (+{s_kiri} Poin)",
+            "confidence": 0.88,
+            "reason": f"Foto Samping Kiri: {results[1]['reason']}"
+        }
+        extracted["lantai"] = {
             "skor": s_kiri,
             "label": f"{labels_map['samping_kiri'][s_kiri]} (+{s_kiri} Poin)"
-        },
-        "ruang_tamu": {
+        }
+
+    if n >= 3:
+        s_kanan = results[2]["damage_score"]
+        extracted["samping_kanan"] = {
+            "skor": s_kanan,
+            "label": f"{labels_map['samping_kanan'][s_kanan]} (+{s_kanan} Poin)",
+            "confidence": 0.88,
+            "reason": f"Foto Samping Kanan: {results[2]['reason']}"
+        }
+        extracted["ruang_tamu"] = {
             "skor": s_kanan,
             "label": f"{labels_map['samping_kanan'][s_kanan]} (+{s_kanan} Poin)"
-        },
-        "listrik": {
+        }
+
+    if n >= 4:
+        s_belakang = results[3]["damage_score"]
+        extracted["belakang"] = {
+            "skor": s_belakang,
+            "label": f"{labels_map['belakang'][s_belakang]} (+{s_belakang} Poin)",
+            "confidence": 0.89,
+            "reason": f"Foto Belakang: {results[3]['reason']}"
+        }
+        extracted["listrik"] = {
             "skor": s_belakang,
             "label": f"{labels_map['belakang'][s_belakang]} (+{s_belakang} Poin)"
         }
-    }
 
     engine_label = "Verifikasi Citra Hunian"
 

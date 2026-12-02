@@ -699,14 +699,56 @@ class PrediksiPublikController extends Controller
 
         $n = count($results);
         $sDepan = $results[0]['damage_score'];
-        $sKiri = $n >= 2 ? $results[1]['damage_score'] : $sDepan;
-        $sKanan = $n >= 3 ? $results[2]['damage_score'] : $sKiri;
-        $sBelakang = $n >= 4 ? $results[3]['damage_score'] : $sKanan;
-
         $rDepan = $results[0]['reason'];
-        $rKiri = $n >= 2 ? $results[1]['reason'] : 'Disesuaikan dengan kondisi bangunan pada foto hunian.';
-        $rKanan = $n >= 3 ? $results[2]['reason'] : 'Diestimasi konsisten dengan pengamatan dinding samping hunian.';
-        $rBelakang = $n >= 4 ? $results[3]['reason'] : 'Diestimasi konsisten dengan pengamatan fisik hunian.';
+
+        $extracted = [
+            'depan' => [
+                'skor' => $sDepan,
+                'label' => $labelsMap['depan'][$sDepan] . " (+{$sDepan} Poin)",
+                'confidence' => 0.88,
+                'reason' => $rDepan,
+            ],
+            'dinding' => ['skor' => $sDepan, 'label' => $labelsMap['depan'][$sDepan] . " (+{$sDepan} Poin)"],
+            'samping_kiri' => null,
+            'lantai' => null,
+            'samping_kanan' => null,
+            'ruang_tamu' => null,
+            'belakang' => null,
+            'listrik' => null,
+        ];
+
+        if ($n >= 2) {
+            $sKiri = $results[1]['damage_score'];
+            $extracted['samping_kiri'] = [
+                'skor' => $sKiri,
+                'label' => $labelsMap['samping_kiri'][$sKiri] . " (+{$sKiri} Poin)",
+                'confidence' => 0.86,
+                'reason' => $results[1]['reason'],
+            ];
+            $extracted['lantai'] = ['skor' => $sKiri, 'label' => $labelsMap['samping_kiri'][$sKiri] . " (+{$sKiri} Poin)"];
+        }
+
+        if ($n >= 3) {
+            $sKanan = $results[2]['damage_score'];
+            $extracted['samping_kanan'] = [
+                'skor' => $sKanan,
+                'label' => $labelsMap['samping_kanan'][$sKanan] . " (+{$sKanan} Poin)",
+                'confidence' => 0.86,
+                'reason' => $results[2]['reason'],
+            ];
+            $extracted['ruang_tamu'] = ['skor' => $sKanan, 'label' => $labelsMap['samping_kanan'][$sKanan] . " (+{$sKanan} Poin)"];
+        }
+
+        if ($n >= 4) {
+            $sBelakang = $results[3]['damage_score'];
+            $extracted['belakang'] = [
+                'skor' => $sBelakang,
+                'label' => $labelsMap['belakang'][$sBelakang] . " (+{$sBelakang} Poin)",
+                'confidence' => 0.85,
+                'reason' => $results[3]['reason'],
+            ];
+            $extracted['listrik'] = ['skor' => $sBelakang, 'label' => $labelsMap['belakang'][$sBelakang] . " (+{$sBelakang} Poin)"];
+        }
 
         return [
             'success' => true,
@@ -715,36 +757,7 @@ class PrediksiPublikController extends Controller
             'vision_engine' => 'Verifikasi Citra Hunian',
             'predicted_desil' => $results[0]['predicted_desil'],
             'validation_message' => "Foto fisik bangunan rumah warga berhasil diverifikasi ({$n} foto).",
-            'extracted_indicators' => [
-                'depan' => [
-                    'skor' => $sDepan,
-                    'label' => $labelsMap['depan'][$sDepan] . " (+{$sDepan} Poin)",
-                    'confidence' => 0.88,
-                    'reason' => $rDepan,
-                ],
-                'samping_kiri' => [
-                    'skor' => $sKiri,
-                    'label' => $labelsMap['samping_kiri'][$sKiri] . " (+{$sKiri} Poin)",
-                    'confidence' => 0.86,
-                    'reason' => $rKiri,
-                ],
-                'samping_kanan' => [
-                    'skor' => $sKanan,
-                    'label' => $labelsMap['samping_kanan'][$sKanan] . " (+{$sKanan} Poin)",
-                    'confidence' => 0.86,
-                    'reason' => $rKanan,
-                ],
-                'belakang' => [
-                    'skor' => $sBelakang,
-                    'label' => $labelsMap['belakang'][$sBelakang] . " (+{$sBelakang} Poin)",
-                    'confidence' => 0.85,
-                    'reason' => $rBelakang,
-                ],
-                'dinding' => ['skor' => $sDepan, 'label' => $labelsMap['depan'][$sDepan] . " (+{$sDepan} Poin)"],
-                'lantai' => ['skor' => $sKiri, 'label' => $labelsMap['samping_kiri'][$sKiri] . " (+{$sKiri} Poin)"],
-                'ruang_tamu' => ['skor' => $sKanan, 'label' => $labelsMap['samping_kanan'][$sKanan] . " (+{$sKanan} Poin)"],
-                'listrik' => ['skor' => $sBelakang, 'label' => $labelsMap['belakang'][$sBelakang] . " (+{$sBelakang} Poin)"],
-            ],
+            'extracted_indicators' => $extracted,
             'individual_results' => $results,
         ];
     }
