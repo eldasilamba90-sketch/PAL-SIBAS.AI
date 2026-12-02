@@ -42,7 +42,7 @@
         /* Optimasi Tampilan Cetak Resmi Admin (Print/PDF) */
         @page {
             size: A4 portrait;
-            margin: 12mm;
+            margin: 0mm !important;
         }
         @media print {
             aside,
@@ -56,6 +56,8 @@
             body {
                 background: #ffffff !important;
                 color: #0f172a !important;
+                padding: 12mm 14mm !important;
+                margin: 0 !important;
                 -webkit-print-color-adjust: exact !important;
                 print-color-adjust: exact !important;
             }

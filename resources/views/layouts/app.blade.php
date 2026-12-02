@@ -69,7 +69,7 @@
         /* Optimasi Tampilan Cetak Resmi (Print/PDF) */
         @page {
             size: A4 portrait;
-            margin: 12mm;
+            margin: 0mm !important;
         }
         @media print {
             header,
@@ -83,7 +83,7 @@
             body {
                 background: #ffffff !important;
                 color: #0f172a !important;
-                padding: 0 !important;
+                padding: 12mm 14mm !important;
                 margin: 0 !important;
                 font-size: 11pt !important;
                 -webkit-print-color-adjust: exact !important;
