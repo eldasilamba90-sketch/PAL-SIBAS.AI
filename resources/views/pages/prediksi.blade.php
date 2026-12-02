@@ -682,9 +682,9 @@
                         <button type="button" id="btn-p-cetak" 
                                 class="w-full flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 px-4 py-2.5 text-xs font-bold text-slate-700 shadow-xs transition-all active:scale-[0.98]">
                             <svg class="h-4 w-4 text-slate-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                             </svg>
-                            <span>Cetak Berita Acara Rekomendasi</span>
+                            <span>Unduh Berita Acara (PDF)</span>
                         </button>
                     </div>
 
@@ -1189,6 +1189,7 @@
 <!-- ============================================================================================= -->
 <!-- JAVASCRIPT MESIN INFERENSI REGRESI LINEAR OLS & AJAX SIMPAN                                  -->
 <!-- ============================================================================================= -->
+<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
 <script>
 document.addEventListener('DOMContentLoaded', () => {
     // Parameter Koefisien OLS Model Aktif dari Controller
@@ -2287,8 +2288,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 modal.classList.add('hidden');
                 modal.style.display = 'none';
             }
-            updatePrintData();
-            window.print();
+            downloadBeritaAcaraPdf();
         });
     }
 
@@ -2400,13 +2400,252 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // Cetak Berita Acara
+    // Helper Load Image as Base64 for jsPDF
+    function loadImageAsDataUrl(url) {
+        return new Promise((resolve) => {
+            if (!url) { resolve(null); return; }
+            const img = new Image();
+            img.crossOrigin = 'anonymous';
+            img.onload = () => {
+                try {
+                    const canvas = document.createElement('canvas');
+                    canvas.width = img.naturalWidth || img.width;
+                    canvas.height = img.naturalHeight || img.height;
+                    canvas.getContext('2d').drawImage(img, 0, 0);
+                    resolve({
+                        dataUrl: canvas.toDataURL('image/jpeg', 0.90),
+                        w: canvas.width,
+                        h: canvas.height
+                    });
+                } catch (e) {
+                    resolve(null);
+                }
+            };
+            img.onerror = () => resolve(null);
+            img.src = url;
+        });
+    }
+
+    // Generate & Direct Download PDF Berita Acara (Mobile & Desktop)
+    async function downloadBeritaAcaraPdf() {
+        updatePrintData();
+
+        if (!window.jspdf || !window.jspdf.jsPDF) {
+            window.print();
+            return;
+        }
+
+        const btnCetakEl = document.getElementById('btn-p-cetak');
+        const origHtml = btnCetakEl ? btnCetakEl.innerHTML : '';
+        if (btnCetakEl) {
+            btnCetakEl.disabled = true;
+            btnCetakEl.innerHTML = '<span>Menyiapkan PDF...</span>';
+        }
+
+        try {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF({ orientation: 'p', unit: 'mm', format: 'a4' });
+            const pageW = 210;
+            const marginL = 15;
+            const marginR = 15;
+            const contentW = pageW - marginL - marginR;
+
+            const getText = (id, fallback = '-') => {
+                const el = document.getElementById(id);
+                return el ? (el.textContent || fallback).trim() : fallback;
+            };
+
+            // 1. Kop Surat Resmi Kelurahan Palanro
+            const logoBarru = await loadImageAsDataUrl("{{ asset('images/logo-barru-original.png') }}");
+            if (logoBarru && logoBarru.dataUrl) {
+                doc.addImage(logoBarru.dataUrl, 'JPEG', marginL, 11, 18, 21);
+            }
+
+            doc.setTextColor(15, 23, 42);
+            doc.setFont('helvetica', 'normal');
+            doc.setFontSize(12);
+            doc.text('PEMERINTAH KABUPATEN BARRU', pageW / 2, 15, { align: 'center' });
+            doc.text('KECAMATAN MALLUSETASI', pageW / 2, 20.5, { align: 'center' });
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(15);
+            doc.text('KELURAHAN PALANRO', pageW / 2, 26.5, { align: 'center' });
+            doc.setFont('helvetica', 'normal');
+            doc.setFontSize(9.5);
+            doc.text('Jl. Veteran No. 01 Palanro', pageW / 2, 31.5, { align: 'center' });
+
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(9);
+            doc.text('Kode Pos : 90753', pageW - marginR, 35, { align: 'right' });
+
+            doc.setDrawColor(15, 23, 42);
+            doc.setLineWidth(0.9);
+            doc.line(marginL, 37, pageW - marginR, 37);
+            doc.setLineWidth(0.3);
+            doc.line(marginL, 38.2, pageW - marginR, 38.2);
+
+            // 2. Judul Berita Acara
+            let y = 46;
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(11);
+            const titleText = 'BERITA ACARA REKOMENDASI KELAYAKAN BANTUAN SOSIAL';
+            doc.text(titleText, pageW / 2, y, { align: 'center' });
+            const titleW = doc.getTextWidth(titleText);
+            doc.setLineWidth(0.35);
+            doc.line((pageW - titleW) / 2, y + 1, (pageW + titleW) / 2, y + 1);
+
+            y += 5.5;
+            doc.setFont('helvetica', 'normal');
+            doc.setFontSize(8.5);
+            const noBa = getText('p-print-no-ba', '001');
+            const tglStr = "{{ date('d F Y') }}";
+            doc.text(`Nomor: 460/BA-PLR/{{ date('Ymd') }}/${noBa}  •  Tanggal: ${tglStr}`, pageW / 2, y, { align: 'center' });
+
+            y += 7;
+            doc.setFontSize(9.5);
+            const introLines = doc.splitTextToSize(
+                `Pada hari ini, ${tglStr}, telah dilakukan asesmen lapangan dan komputasi kelayakan bantuan sosial hunian di wilayah Kelurahan Palanro, Kecamatan Mallusetasi, Kabupaten Barru dengan rincian data sebagai berikut:`,
+                contentW
+            );
+            doc.text(introLines, marginL, y);
+            y += introLines.length * 4.5 + 3;
+
+            // Helper Tabel 4 Kolom
+            const drawSectionHeader = (title) => {
+                doc.setFillColor(241, 245, 249);
+                doc.setDrawColor(148, 163, 184);
+                doc.rect(marginL, y, contentW, 6.5, 'FD');
+                doc.setFont('helvetica', 'bold');
+                doc.setFontSize(8.5);
+                doc.setTextColor(30, 41, 59);
+                doc.text(title, marginL + 2.5, y + 4.3);
+                y += 6.5;
+            };
+
+            const drawRow = (l1, v1, l2, v2, isBoldVal = false) => {
+                const col1 = 42, col2 = 48, col3 = 42, col4 = contentW - 132;
+                doc.setFont('helvetica', 'normal');
+                doc.setFontSize(8);
+                const v1Lines = doc.splitTextToSize(String(v1 || '-'), col2 - 4);
+                const v2Lines = doc.splitTextToSize(String(v2 || '-'), col4 - 4);
+                const rowH = Math.max(7, Math.max(v1Lines.length, v2Lines.length) * 3.8 + 3);
+
+                doc.setFillColor(248, 250, 252);
+                doc.rect(marginL, y, col1, rowH, 'FD');
+                doc.setFillColor(255, 255, 255);
+                doc.rect(marginL + col1, y, col2, rowH, 'D');
+                doc.setFillColor(248, 250, 252);
+                doc.rect(marginL + col1 + col2, y, col3, rowH, 'FD');
+                doc.setFillColor(255, 255, 255);
+                doc.rect(marginL + col1 + col2 + col3, y, col4, rowH, 'D');
+
+                doc.setTextColor(51, 65, 85);
+                doc.setFont('helvetica', 'bold');
+                doc.text(l1, marginL + 2, y + 4.3);
+                doc.text(l2, marginL + col1 + col2 + 2, y + 4.3);
+
+                doc.setTextColor(15, 23, 42);
+                doc.setFont('helvetica', isBoldVal ? 'bold' : 'normal');
+                doc.text(v1Lines, marginL + col1 + 2, y + 4.3);
+                doc.text(v2Lines, marginL + col1 + col2 + col3 + 2, y + 4.3);
+
+                y += rowH;
+            };
+
+            drawSectionHeader('I. IDENTITAS CALON PENERIMA BANTUAN');
+            drawRow('Nama Kepala Keluarga', getText('print-td-nama'), 'Wilayah Lingkungan', getText('print-td-lingkungan'), true);
+            drawRow('NIK', getText('print-td-nik'), 'Jumlah Tanggungan', getText('print-td-jiwa'));
+            drawRow('Nomor Kartu Keluarga', getText('print-td-nokk'), 'Catatan Lapangan', getText('print-td-catatan'));
+
+            drawSectionHeader('II. HASIL ASESMEN 4 SISI FISIK HUNIAN');
+            drawRow('Kondisi Tampak Depan', getText('print-td-dinding'), 'Kondisi Samping Kiri', getText('print-td-lantai'));
+            drawRow('Kondisi Samping Kanan', getText('print-td-ruang'), 'Kondisi Belakang', getText('print-td-listrik'));
+
+            drawSectionHeader('III. HASIL EVALUASI & REKOMENDASI PROGRAM BANSOS');
+            drawRow('Total Skor Kerentanan', getText('print-td-skor'), 'Keputusan Rekomendasi', getText('print-td-rekomendasi'), true);
+
+            // 3. Dokumentasi Foto (Jika Ada)
+            const fotoImgEl = document.getElementById('print-foto-img');
+            const fotoSrc = fotoImgEl && fotoImgEl.getAttribute('src') ? fotoImgEl.getAttribute('src') : '';
+            if (fotoSrc) {
+                const fotoObj = await loadImageAsDataUrl(fotoSrc);
+                if (fotoObj && fotoObj.dataUrl) {
+                    y += 5;
+                    doc.setFont('helvetica', 'bold');
+                    doc.setFontSize(8.5);
+                    doc.setTextColor(51, 65, 85);
+                    doc.text('DOKUMENTASI BUKTI FISIK HUNIAN:', marginL, y);
+                    y += 2.5;
+                    const maxW = 55;
+                    const maxH = 38;
+                    const ratio = Math.min(maxW / fotoObj.w, maxH / fotoObj.h);
+                    const drawW = fotoObj.w * ratio;
+                    const drawH = fotoObj.h * ratio;
+                    doc.setDrawColor(203, 213, 225);
+                    doc.rect(marginL, y, drawW + 2, drawH + 2);
+                    doc.addImage(fotoObj.dataUrl, 'JPEG', marginL + 1, y + 1, drawW, drawH);
+                    y += drawH + 5;
+                }
+            }
+
+            // 4. Blok Tanda Tangan
+            y = Math.max(y + 8, 220);
+            const leftCenter = marginL + contentW * 0.25;
+            const rightCenter = marginL + contentW * 0.75;
+            doc.setFont('helvetica', 'normal');
+            doc.setFontSize(9);
+            doc.setTextColor(71, 85, 105);
+            doc.text('Mengetahui & Menyetujui,', leftCenter, y, { align: 'center' });
+            doc.text(`Palanro, ${tglStr}`, rightCenter, y, { align: 'center' });
+
+            y += 4.5;
+            doc.setFont('helvetica', 'bold');
+            doc.setTextColor(15, 23, 42);
+            doc.text('Kepala Keluarga / Calon Penerima', leftCenter, y, { align: 'center' });
+            doc.text('Lurah / Tim Verifikator Bansos', rightCenter, y, { align: 'center' });
+
+            y += 20;
+            const namaSign = getText('p-print-sign-warga', '( ............................................ )');
+            const nikSign = getText('p-print-sign-nik', '........................................');
+            doc.text(namaSign, leftCenter, y, { align: 'center' });
+            doc.text('( ............................................ )', rightCenter, y, { align: 'center' });
+
+            y += 4.5;
+            doc.setFont('helvetica', 'normal');
+            doc.setFontSize(8);
+            doc.setTextColor(100, 116, 139);
+            doc.text(`NIK: ${nikSign}`, leftCenter, y, { align: 'center' });
+            doc.text('NIP. ........................................', rightCenter, y, { align: 'center' });
+
+            // 5. Footer Resmi
+            doc.setDrawColor(148, 163, 184);
+            doc.setLineWidth(0.3);
+            doc.line(marginL, 280, pageW - marginR, 280);
+            doc.setFontSize(7.5);
+            doc.setTextColor(71, 85, 105);
+            doc.text('Pemerintah Kelurahan Palanro, Kec. Mallusetasi, Kab. Barru — Sistem PAL-SIBAS.AI', marginL, 284.5);
+            doc.text('Dicetak: {{ date("d/m/Y H:i") }} WITA • Validasi Muskel', pageW - marginR, 284.5, { align: 'right' });
+
+            const rawName = getText('print-td-nama', 'Warga').replace(/[^a-zA-Z0-9_-]+/g, '_');
+            doc.save(`Berita-Acara-Palanro-${rawName}.pdf`);
+
+            if (window.triggerToast) {
+                triggerToast('Berita Acara PDF berhasil diunduh.', 'success');
+            }
+        } catch (err) {
+            console.error('Gagal membuat PDF:', err);
+            window.print();
+        } finally {
+            if (btnCetakEl) {
+                btnCetakEl.disabled = false;
+                btnCetakEl.innerHTML = origHtml;
+            }
+        }
+    }
+
+    // Unduh Berita Acara (PDF)
     const btnCetak = document.getElementById('btn-p-cetak');
     if (btnCetak) {
-        btnCetak.addEventListener('click', () => {
-            updatePrintData();
-            window.print();
-        });
+        btnCetak.addEventListener('click', downloadBeritaAcaraPdf);
     }
 
     // AJAX Simpan ke Database (prediksi_bansos & data_rumahs)
