@@ -396,6 +396,20 @@
                     <div id="live-progress-bar" class="h-full rounded-full bg-slate-900 transition-all duration-300 w-0"></div>
                 </div>
 
+                <!-- Bar Progres Epoch Training -->
+                <div id="epoch-progress-wrap" class="rounded-xl border border-emerald-200/80 bg-emerald-50/50 p-3 space-y-1.5">
+                    <div class="flex items-center justify-between text-[11px]">
+                        <span class="font-bold text-emerald-950 flex items-center gap-1.5">
+                            <span class="h-2 w-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                            <span id="live-epoch-label">Epoch 0 / 3</span>
+                        </span>
+                        <span id="live-epoch-pct" class="font-mono font-bold text-emerald-800">0%</span>
+                    </div>
+                    <div class="h-2 w-full overflow-hidden rounded-full bg-emerald-100">
+                        <div id="live-epoch-bar" class="h-full rounded-full bg-gradient-to-r from-emerald-500 to-teal-600 transition-all duration-300 w-0"></div>
+                    </div>
+                </div>
+
                 <!-- 6 Indikator Langkah Visual (Minimalist Steps) -->
                 <div class="grid grid-cols-3 sm:grid-cols-6 gap-1.5 text-center">
                     <div id="step-pill-1" class="py-1.5 px-2 rounded-lg border border-slate-200 bg-white transition-all">

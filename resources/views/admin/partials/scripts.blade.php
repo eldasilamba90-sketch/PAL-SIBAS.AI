@@ -1615,6 +1615,14 @@
                 // Set judul indikator langkah sesuai mode (YOLO vs OLS)
                 setStepPillLabels(isYoloInput);
 
+                const liveEpochLabel = document.getElementById('live-epoch-label');
+                const liveEpochPct = document.getElementById('live-epoch-pct');
+                const liveEpochBar = document.getElementById('live-epoch-bar');
+                const targetEpochs = isYoloInput ? (parseInt(selectYoloEpochs?.value || '3', 10) || 3) : 1;
+                if (liveEpochLabel) liveEpochLabel.textContent = isYoloInput ? `Epoch 0 / ${targetEpochs} (Menunggu...)` : 'Iterasi OLS 0 / 1';
+                if (liveEpochPct) liveEpochPct.textContent = '0%';
+                if (liveEpochBar) liveEpochBar.style.width = '0%';
+
                 // Reset step pills & progress bar
                 for (let i = 1; i <= 6; i++) setStepPill(i, 'idle');
                 liveProgressBar.className = 'h-full rounded-full bg-slate-900 transition-all duration-300';
@@ -1673,6 +1681,14 @@
                     const timeStr = `${mm}:${ss}`;
 
                     if (isYoloInput) {
+                        const epochSpanSec = Math.max(4, Math.round(28 / targetEpochs));
+                        const currentEpoch = Math.min(targetEpochs, Math.max(1, Math.ceil(Math.max(1, elapsedAfterUpload - 6) / epochSpanSec)));
+                        const epochPct = Math.min(95, Math.round((elapsedAfterUpload / Math.max(20, targetEpochs * epochSpanSec + 6)) * 100));
+                        if (elapsedAfterUpload > 6) {
+                            if (liveEpochLabel) liveEpochLabel.textContent = `Epoch ${currentEpoch} / ${targetEpochs} (Training Aktif)`;
+                            if (liveEpochPct) liveEpochPct.textContent = `${epochPct}%`;
+                            if (liveEpochBar) liveEpochBar.style.width = `${epochPct}%`;
+                        }
                         if (elapsedAfterUpload <= 6) {
                             setStepPill(1, 'done');
                             setStepPill(2, 'processing');
@@ -1789,6 +1805,9 @@
                     for (let i = 1; i <= 6; i++) setStepPill(i, 'done');
                     liveProgressBar.style.width = '100%';
                     liveProgressPct.textContent = '100%';
+                    if (liveEpochLabel) liveEpochLabel.textContent = isYoloMode ? `Epoch ${targetEpochs} / ${targetEpochs} (Selesai)` : 'Iterasi OLS 1 / 1 (Selesai)';
+                    if (liveEpochPct) liveEpochPct.textContent = '100%';
+                    if (liveEpochBar) liveEpochBar.style.width = '100%';
                     liveProgressTitle.textContent = isYoloMode
                         ? '✓ Pelatihan Visual YOLO11n-cls (best.pt) Selesai & Aktif!'
                         : '✓ Pelatihan Model OLS Selesai & Berhasil Diaktifkan!';
