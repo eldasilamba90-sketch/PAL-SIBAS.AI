@@ -80,6 +80,30 @@ class AdminController extends Controller
         // Ambil data FAQ dari database riil
         $faqList = Faq::orderBy('urutan')->orderBy('id')->get();
 
+        // Ringkasan Studio Labeling 4 Desil
+        $labelingSummary = [
+            'total' => 0, 'labeled' => 0, 'unlabeled' => 0,
+            'desil_1' => 0, 'desil_2' => 0, 'desil_3' => 0, 'desil_4' => 0, 'bukan_rumah' => 0,
+        ];
+        $annFile = storage_path('app/labeled_dataset/annotations.json');
+        if (file_exists($annFile)) {
+            $annData = json_decode(file_get_contents($annFile), true);
+            if (is_array($annData)) {
+                $labelingSummary['total'] = count($annData);
+                foreach ($annData as $row) {
+                    $lbl = $row['label'] ?? 'unlabeled';
+                    if (isset($labelingSummary[$lbl])) {
+                        $labelingSummary[$lbl]++;
+                    } else {
+                        $labelingSummary['unlabeled']++;
+                    }
+                    if ($lbl !== 'unlabeled' && $lbl !== '') {
+                        $labelingSummary['labeled']++;
+                    }
+                }
+            }
+        }
+
         // Status model visual YOLO11n-cls (best.pt)
         $yoloStatusPath = storage_path('app/models/yolo_status.json');
         $yoloWeightsExists = file_exists(storage_path('app/models/yolo11n_palanro_best.pt'))
@@ -218,7 +242,8 @@ class AdminController extends Controller
             'hasWorldPt',
             'totalPrediksi',
             'totalBerkasLengkap',
-            'initEval'
+            'initEval',
+            'labelingSummary'
         ));
     }
 
