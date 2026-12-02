@@ -1634,23 +1634,47 @@
                 appendLog(`[INISIALISASI] Memulai proses dataset ${selectedFormat.toUpperCase()}...`, 'text-slate-200');
                 appendLog(`[LAPTOP ADAPTIF] Kapasitas dipilih: ${activeSplitVal} sampel/kelas.`, 'text-emerald-300');
 
-                // Pra-pemrosesan: Jika pengguna memilih kumpulan file foto langsung, optimasi resolusi ke 640px via canvas agar upload ringan & instan (< 10 MB)
+                // Pra-pemrosesan: Optimasi resolusi & ukuran agar tidak terkena limit 413 LiteSpeed/cPanel
                 let filesToUpload = [];
+                const activeLimitNum = parseInt(activeSplitVal, 10) || 10;
                 if (fileInput && fileInput.files && fileInput.files.length > 0) {
                     const rawFiles = Array.from(fileInput.files);
-                    const hasImages = rawFiles.some(f => /\.(jpe?g|png|webp)$/i.test(f.name));
-                    if (hasImages && isYoloInput) {
-                        liveProgressTitle.textContent = `Mengoptimasi ${rawFiles.length} foto ke resolusi 640px untuk pelatihan cepat...`;
-                        appendLog(`[PRA-PEMROSESAN] Mengoptimasi resolusi ${rawFiles.length} foto kamera...`, 'text-blue-300');
-                        filesToUpload = await Promise.all(rawFiles.map(f => {
-                            if (/\.(jpe?g|png|webp)$/i.test(f.name)) {
-                                return resizeImageToCanvasBlob(f, 640);
+                    const hasZip = rawFiles.some(f => f.name.toLowerCase().endsWith('.zip') || f.type === 'application/zip');
+                    const hasImages = rawFiles.some(f => /\.(jpe?g|png|webp|bmp)$/i.test(f.name));
+
+                    if (hasZip && window.JSZip) {
+                        liveProgressTitle.textContent = 'Mengekstrak & mengompres arsip ZIP di browser...';
+                        appendLog(`[PRA-PEMROSESAN] Mengekstrak arsip ZIP di browser agar ringan di server...`, 'text-blue-300');
+                        const maxZipExtract = Math.min(Math.max(activeLimitNum * 2, 20), 60);
+                        for (const zf of rawFiles) {
+                            if (!(zf.name.toLowerCase().endsWith('.zip') || zf.type === 'application/zip')) continue;
+                            const zipObj = await window.JSZip.loadAsync(zf);
+                            const entries = Object.values(zipObj.files).filter(e => !e.dir && !e.name.includes('__MACOSX') && /\.(jpe?g|png|webp|bmp)$/i.test(e.name));
+                            const step = Math.max(1, Math.floor(entries.length / maxZipExtract));
+                            for (let zi = 0; zi < entries.length && filesToUpload.length < maxZipExtract; zi += step) {
+                                const entry = entries[zi];
+                                const rawBlob = await entry.async('blob');
+                                const typedBlob = new Blob([rawBlob], { type: 'image/jpeg' });
+                                const safeName = entry.name.replace(/[\\/]+/g, '_').replace(/\.[^.]+$/, '') + '.jpg';
+                                const fileObj = new File([typedBlob], safeName, { type: 'image/jpeg' });
+                                filesToUpload.push(await resizeImageToCanvasBlob(fileObj, 320));
+                            }
+                        }
+                        appendLog(`[PRA-PEMROSESAN] Selesai: ${filesToUpload.length} foto sampel siap latih (< 2 MB).`, 'text-emerald-300');
+                    } else if (hasImages && isYoloInput) {
+                        const maxUploadCount = Math.min(rawFiles.length, Math.max(activeLimitNum, 40));
+                        const selectedSlice = rawFiles.slice(0, maxUploadCount);
+                        liveProgressTitle.textContent = `Mengoptimasi ${selectedSlice.length} foto untuk pelatihan cepat...`;
+                        appendLog(`[PRA-PEMROSESAN] Mengoptimasi ${selectedSlice.length} foto ke resolusi 320px...`, 'text-blue-300');
+                        filesToUpload = await Promise.all(selectedSlice.map(f => {
+                            if (/\.(jpe?g|png|webp|bmp)$/i.test(f.name)) {
+                                return resizeImageToCanvasBlob(f, 320);
                             }
                             return f;
                         }));
-                        const origBytes = rawFiles.reduce((acc, f) => acc + f.size, 0);
+                        const origBytes = selectedSlice.reduce((acc, f) => acc + f.size, 0);
                         const optBytes = filesToUpload.reduce((acc, f) => acc + f.size, 0);
-                        appendLog(`[PRA-PEMROSESAN] Selesai: Ukuran data ditekan dari ${formatBytes(origBytes)} menjadi ${formatBytes(optBytes)} (Upload instan).`, 'text-emerald-300');
+                        appendLog(`[PRA-PEMROSESAN] Selesai: Ukuran data ditekan dari ${formatBytes(origBytes)} menjadi ${formatBytes(optBytes)}.`, 'text-emerald-300');
                     } else {
                         filesToUpload = rawFiles;
                     }
@@ -1782,10 +1806,10 @@
                                 }
                             } catch (err) {
                                 console.error('Raw Server Response Error:', xhr.responseText);
-                                const snippet = (xhr.responseText && xhr.responseText.length > 100)
-                                    ? (xhr.responseText.substring(0, 100) + '...')
-                                    : (xhr.responseText || xhr.statusText);
-                                reject(new Error(`Gagal memproses respon server: ${snippet || 'Kesalahan parsing JSON'}`));
+                                const msg = xhr.status === 413
+                                    ? 'Ukuran berkas terlalu besar untuk batas server (HTTP 413). Gunakan opsi ★ 10 atau kurangi jumlah foto.'
+                                    : `Server mengembalikan status HTTP ${xhr.status} (${xhr.statusText || 'Error'}).`;
+                                reject(new Error(msg));
                             }
                         };
 
