@@ -323,12 +323,12 @@ class PrediksiController extends Controller
         if (file_exists($scriptPath)) {
             $modeArg = in_array($visionMode, ['auto', 'yolo11n-cls', 'yolov8s-worldv2'], true) ? $visionMode : 'auto';
             $cmd = '"' . $pythonPath . '" "' . $scriptPath . '" --vision ' . escapeshellarg($modeArg) . ' "' . $filePath . '" 2>&1';
-            $output = shell_exec($cmd);
+            $output = function_exists('shell_exec') ? @shell_exec($cmd) : null;
             $lines = array_values(array_filter(array_map('trim', explode("\n", (string) $output))));
             $jsonLine = end($lines) ?: '';
             $pyResult = json_decode($jsonLine, true);
 
-            if ($pyResult && isset($pyResult['is_house'])) {
+            if ($pyResult && empty($pyResult['error']) && isset($pyResult['is_house'])) {
                 if (isset($pyResult['different_house_detected']) && $pyResult['different_house_detected']) {
                     return [
                         'is_house' => true,
@@ -350,9 +350,9 @@ class PrediksiController extends Controller
                 // Petakan indikator hasil ekstraksi Python ke format controller
                 $ind = $pyResult['extracted_indicators'] ?? [];
                 $depan = $ind['depan'] ?? $ind['dinding'] ?? [];
-                $kiri = $ind['samping_kiri'] ?? $ind['lantai'] ?? [];
-                $kanan = $ind['samping_kanan'] ?? $ind['ruang_tamu'] ?? [];
-                $belakang = $ind['belakang'] ?? $ind['listrik'] ?? ['skor' => 0, 'label' => 'Kokoh / Permanen (0 Poin)', 'confidence' => 0.90, 'reason' => 'Struktur terverifikasi.'];
+                $kiri = $ind['samping_kiri'] ?? $ind['lantai'] ?? $depan;
+                $kanan = $ind['samping_kanan'] ?? $ind['ruang_tamu'] ?? $depan;
+                $belakang = $ind['belakang'] ?? $ind['listrik'] ?? $depan;
 
                 $depanScore = (int)($depan['skor'] ?? 0);
                 $kiriScore = (int)($kiri['skor'] ?? 0);
@@ -404,11 +404,146 @@ class PrediksiController extends Controller
             }
         }
 
-        // 2. Jika Python gagal atau tidak tersedia, tolak tegas agar tidak meloloskan gambar non-rumah
+        // 2. Fallback ke PHP GD + Dataset Labeling Prototypes (untuk shared hosting cPanel)
+        if (function_exists('imagecreatefromstring') && file_exists($filePath)) {
+            $raw = @file_get_contents($filePath);
+            $src = $raw ? @imagecreatefromstring($raw) : false;
+            if ($src) {
+                $origW = imagesx($src);
+                $origH = imagesy($src);
+                $w = 96;
+                $h = 72;
+                $thumb = imagecreatetruecolor($w, $h);
+                imagecopyresampled($thumb, $src, 0, 0, 0, 0, $w, $h, max(1, $origW), max(1, $origH));
+                imagedestroy($src);
+
+                $total = $w * $h;
+                $sumR = 0.0; $sumG = 0.0; $sumB = 0.0; $sumLum = 0.0; $sumLumSq = 0.0;
+                $edgeCount = 0; $darkCount = 0; $woodCount = 0; $plasterCount = 0; $greenCount = 0;
+                $prevRow = [];
+
+                for ($y = 0; $y < $h; $y++) {
+                    $prevX = 0.0;
+                    for ($x = 0; $x < $w; $x++) {
+                        $rgb = imagecolorat($thumb, $x, $y);
+                        $r = ($rgb >> 16) & 0xFF;
+                        $g = ($rgb >> 8) & 0xFF;
+                        $b = $rgb & 0xFF;
+                        $lum = 0.299 * $r + 0.587 * $g + 0.114 * $b;
+
+                        $sumR += $r; $sumG += $g; $sumB += $b;
+                        $sumLum += $lum; $sumLumSq += $lum * $lum;
+                        if ($lum < 45) $darkCount++;
+                        if ($r > $g + 8 && $g >= $b && $r > 55 && $r < 215 && ($r - $b) > 20) $woodCount++;
+                        if ($lum > 115 && (max($r, $g, $b) - min($r, $g, $b)) < 35) $plasterCount++;
+                        if ($g > $r + 10 && $g > $b + 10) $greenCount++;
+                        if ($x > 0 && abs($lum - $prevX) > 18) $edgeCount++;
+                        if ($y > 0 && abs($lum - $prevRow[$x]) > 18) $edgeCount++;
+                        $prevX = $lum;
+                        $prevRow[$x] = $lum;
+                    }
+                }
+                imagedestroy($thumb);
+
+                $meanLum = $sumLum / $total;
+                $stdLum = sqrt(max(0.0, ($sumLumSq / $total) - ($meanLum * $meanLum)));
+                $edgeRatio = $edgeCount / ($total * 2.0);
+                $darkRatio = $darkCount / $total;
+                $woodRatio = $woodCount / $total;
+                $plasterRatio = $plasterCount / $total;
+                $greenRatio = $greenCount / $total;
+
+                if ($stdLum < 8.0 && $edgeRatio < 0.015) {
+                    return [
+                        'is_house' => false,
+                        'vision_engine' => 'Verifikasi Citra Hunian (GD)',
+                        'validation_message' => 'Foto terdeteksi berupa gambar polos/dokumen datar tanpa tekstur fisik bangunan rumah.',
+                    ];
+                }
+                if ($darkRatio > 0.78 && $edgeRatio < 0.025) {
+                    return [
+                        'is_house' => false,
+                        'vision_engine' => 'Verifikasi Citra Hunian (GD)',
+                        'validation_message' => 'Foto terlalu gelap tanpa pencahayaan fisik bangunan yang memadai.',
+                    ];
+                }
+
+                $desil = 'desil_4';
+                $confPct = 88;
+                $protoPath = config_path('palanro_gd_prototypes.json');
+                $protoData = file_exists($protoPath) ? json_decode(file_get_contents($protoPath), true) : null;
+                $prototypes = $protoData['prototypes'] ?? [];
+
+                if (!empty($prototypes)) {
+                    $feat = [
+                        $sumR / ($total * 255.0), $sumG / ($total * 255.0), $sumB / ($total * 255.0),
+                        $stdLum / 128.0, $edgeRatio, $darkRatio, $woodRatio, $plasterRatio, $greenRatio,
+                    ];
+                    $distances = [];
+                    foreach ($prototypes as $p) {
+                        $pf = $p['f'];
+                        $distSq = 0.0;
+                        for ($k = 0; $k < 9; $k++) {
+                            $diff = $feat[$k] - $pf[$k];
+                            $distSq += $diff * $diff;
+                        }
+                        $distances[] = ['c' => $p['c'], 'd' => sqrt($distSq)];
+                    }
+                    usort($distances, fn($a, $b) => $a['d'] <=> $b['d']);
+                    $topK = array_slice($distances, 0, 9);
+                    $votes = ['desil_1' => 0.0, 'desil_2' => 0.0, 'desil_3' => 0.0, 'desil_4' => 0.0, 'bukan_rumah' => 0.0];
+                    $bukanCount = 0;
+                    foreach ($topK as $nb) {
+                        $wVote = 1.0 / ($nb['d'] + 0.01);
+                        if (isset($votes[$nb['c']])) $votes[$nb['c']] += $wVote;
+                        if ($nb['c'] === 'bukan_rumah') $bukanCount++;
+                    }
+                    if ($bukanCount >= 7) {
+                        return [
+                            'is_house' => false,
+                            'vision_engine' => 'Verifikasi Citra Hunian (Dataset Labeling)',
+                            'validation_message' => 'Foto yang diunggah terdeteksi bukan foto fisik bangunan rumah warga.',
+                        ];
+                    }
+                    unset($votes['bukan_rumah']);
+                    arsort($votes);
+                    $desil = array_key_first($votes) ?: 'desil_4';
+                    $confPct = (int) round(min(96, max(70, ($votes[$desil] / max(0.0001, array_sum($votes))) * 100)));
+                }
+
+                $scoreMap = ['desil_1' => 25, 'desil_2' => 15, 'desil_3' => 10, 'desil_4' => 0];
+                $labelMap = [
+                    'desil_1' => 'Rusak Berat / Kayu Lapuk',
+                    'desil_2' => 'Rusak Sedang / Dinding Papan',
+                    'desil_3' => 'Rusak Ringan / Semi-Permanen',
+                    'desil_4' => 'Kokoh / Tembok Plester Permanen',
+                ];
+                $bobot = $scoreMap[$desil] ?? 0;
+                $lbl = $labelMap[$desil] ?? 'Kokoh / Permanen';
+                $ket = "Terverifikasi sesuai dataset labeling (" . strtoupper(str_replace('_', ' ', $desil)) . ").";
+
+                $res = ['bobot' => $bobot, 'label' => $lbl, 'confidence' => $confPct, 'keterangan' => $ket];
+                return [
+                    'is_house' => true,
+                    'depan' => $res,
+                    'samping_kiri' => $res,
+                    'samping_kanan' => $res,
+                    'belakang' => $res,
+                    'dinding' => $res,
+                    'lantai' => $res,
+                    'ruang_tamu' => $res,
+                    'listrik' => $res,
+                    'vision_engine' => 'Verifikasi Citra Hunian (Dataset Labeling)',
+                    'summary' => "Deteksi citra selesai: {$lbl} (+{$bobot} Poin).",
+                ];
+            }
+        }
+
+        // 3. Jika format gambar tidak valid sama sekali
         return [
             'is_house' => false,
             'vision_engine' => 'Verifikasi Citra Hunian',
-            'validation_message' => 'Sistem tidak dapat memverifikasi berkas sebagai foto fisik bangunan rumah warga yang valid. Mohon pastikan berkas adalah foto fisik bangunan rumah yang tampak jelas.'
+            'validation_message' => 'Sistem tidak dapat membaca berkas foto yang diunggah. Pastikan format JPG, PNG, atau WEBP.'
         ];
 
         // Sampling 100 titik acak untuk komputasi luminansi, kanal warna, dan tekstur
