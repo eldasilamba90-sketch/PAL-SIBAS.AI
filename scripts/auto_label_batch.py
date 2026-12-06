@@ -92,22 +92,46 @@ def infer_roboflow_rfdetr(image_path: Path) -> dict:
 
         top_classes = []
         non_house_hit = None
+        non_house_total_area = 0.0
+        max_non_house_conf = 0.0
         for p in preds:
             cls_name = str(p.get("class") or "").lower().strip()
             conf = float(p.get("confidence") or 0.0)
+            cx = float(p.get("x") or 0.0)
+            cy = float(p.get("y") or 0.0)
             w = float(p.get("width") or 0.0)
             h = float(p.get("height") or 0.0)
             area_ratio = (w * h) / img_area if img_area > 0 else 0.0
+            left_pct = max(0.0, min(100.0, ((cx - w / 2.0) / img_w) * 100.0))
+            top_pct = max(0.0, min(100.0, ((cy - h / 2.0) / img_h) * 100.0))
+            width_pct = max(0.0, min(100.0 - left_pct, (w / img_w) * 100.0))
+            height_pct = max(0.0, min(100.0 - top_pct, (h / img_h) * 100.0))
             if cls_name:
-                top_classes.append({"class": cls_name, "confidence": round(conf, 4), "area_ratio": round(area_ratio, 4)})
-            if cls_name in ROBOFLOW_NON_HOUSE_CLASSES and conf >= 0.72 and area_ratio >= 0.28:
-                if non_house_hit is None or conf > non_house_hit["confidence"]:
-                    non_house_hit = {"class": cls_name, "confidence": conf, "area_ratio": area_ratio}
+                top_classes.append({
+                    "class": cls_name,
+                    "confidence": round(conf, 4),
+                    "area_ratio": round(area_ratio, 4),
+                    "left_pct": round(left_pct, 2),
+                    "top_pct": round(top_pct, 2),
+                    "width_pct": round(width_pct, 2),
+                    "height_pct": round(height_pct, 2),
+                })
+            if cls_name in ROBOFLOW_NON_HOUSE_CLASSES and conf >= 0.65:
+                non_house_total_area += area_ratio
+                max_non_house_conf = max(max_non_house_conf, conf)
+                if conf >= 0.72 and area_ratio >= 0.28:
+                    if non_house_hit is None or conf > non_house_hit["confidence"]:
+                        non_house_hit = {"class": cls_name, "confidence": conf, "area_ratio": area_ratio}
+
+        if non_house_hit is None and non_house_total_area >= 0.45 and max_non_house_conf >= 0.75:
+            non_house_hit = {"class": "non_house_objects", "confidence": max_non_house_conf, "area_ratio": round(non_house_total_area, 4)}
 
         return {
             "used": True,
             "model_id": model_id,
-            "predictions": top_classes[:5],
+            "image_width": int(img_w),
+            "image_height": int(img_h),
+            "predictions": top_classes[:8],
             "non_house_hit": non_house_hit,
         }
     except Exception as exc:
@@ -133,11 +157,11 @@ def classify_single_for_labeling(image_path: Path) -> dict:
             "roboflow": rf_info,
         }
 
-    # Jika Roboflow rfdetr-base mendeteksi objek non-rumah dominan dan confidence lokal rendah
+    # Jika Roboflow rfdetr-base mendeteksi objek non-rumah dominan (dan belum ada custom best.pt), langsung tandai bukan_rumah
     rf_hit = rf_info.get("non_house_hit")
     yolo_probs = res.get("yolo_probs") or {}
     raw_conf = float(res.get("confidence") or 0.75)
-    if rf_hit and not yolo_probs and raw_conf < 0.70:
+    if rf_hit and not yolo_probs:
         conf_pct = round(min(99.5, max(80.0, rf_hit["confidence"] * 100.0)), 2)
         return {
             "path": str(image_path),

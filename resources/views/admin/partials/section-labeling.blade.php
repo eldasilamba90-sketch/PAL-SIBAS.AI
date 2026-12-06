@@ -12,6 +12,10 @@
                         <span class="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
                         Dataset Studio v2.0
                     </span>
+                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-purple-50 text-purple-700 border border-purple-200/80">
+                        <span class="h-1.5 w-1.5 rounded-full bg-purple-500"></span>
+                        Roboflow API (rfdetr-base)
+                    </span>
                     <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-blue-50 text-blue-700 border border-blue-200/80">
                         <svg class="w-3 h-3 text-blue-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
@@ -32,12 +36,12 @@
 
             <!-- Action Buttons: Minimalist, Cohesive & Clean -->
             <div class="flex items-center gap-2 lg:justify-end shrink-0">
-                <!-- 1. Auto-Label AI (Secondary Action) -->
-                <button type="button" id="btn-auto-extract-all" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-white text-slate-700 border border-slate-200/90 hover:bg-slate-50 hover:text-slate-900 transition-all shadow-2xs cursor-pointer" title="Ekstraksi fitur citra & sinkronkan Desil secara otomatis untuk seluruh foto dataset menggunakan Python Vision Engine">
-                    <svg class="w-3.5 h-3.5 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <!-- 1. Auto-Label AI (Roboflow API) -->
+                <button type="button" id="btn-auto-extract-all" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-white text-slate-700 border border-purple-200/90 hover:bg-purple-50 hover:text-purple-900 transition-all shadow-2xs cursor-pointer" title="Auto-label seluruh dataset menggunakan Roboflow API (rfdetr-base) & Vision Engine">
+                    <svg class="w-3.5 h-3.5 text-purple-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z" />
                     </svg>
-                    <span>Auto-Label AI</span>
+                    <span>Auto-Label Roboflow</span>
                 </button>
 
                 <!-- 2. Latih Model (Primary Action) -->
@@ -281,9 +285,12 @@
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
             <!-- Canvas Studio Pratinjau Foto & Informasi Berkas di Bawahnya -->
             <div class="lg:col-span-7 flex flex-col">
-                <!-- Frame Gambar Utama -->
+                <!-- Frame Gambar Utama + Roboflow Bounding Box Overlay -->
                 <div class="flex-1 flex flex-col items-center justify-center p-4 rounded-2xl bg-linear-to-b from-slate-950 via-slate-900 to-slate-950 border border-slate-800 min-h-[380px] max-h-[460px] relative overflow-hidden group shadow-inner">
-                    <img id="fast-preview-img" src="" alt="Pratinjau Foto Labeling" class="max-h-[410px] w-auto max-w-full object-contain rounded-xl shadow-2xl transition-transform duration-300 group-hover:scale-[1.01]" />
+                    <div id="fast-preview-stage" class="relative inline-flex items-center justify-center max-w-full max-h-[410px]">
+                        <img id="fast-preview-img" src="" alt="Pratinjau Foto Labeling" class="max-h-[410px] w-auto max-w-full object-contain rounded-xl shadow-2xl block" />
+                        <div id="fast-roboflow-boxes" class="pointer-events-none absolute inset-0 overflow-hidden rounded-xl"></div>
+                    </div>
                     
                     <div id="fast-preview-empty" class="text-center py-16 text-slate-400">
                         <div class="w-16 h-16 mx-auto rounded-2xl bg-slate-800/80 border border-slate-700 flex items-center justify-center text-slate-500 mb-3">
@@ -296,11 +303,18 @@
                     </div>
 
                     <!-- Floating Current Label Pill di Sudut Atas Foto -->
-                    <div class="absolute top-3 left-3 flex items-center gap-2">
+                    <div class="absolute top-3 left-3 flex items-center gap-2 z-20">
                         <span id="fast-preview-badge" class="px-3 py-1 rounded-full text-xs font-bold border backdrop-blur-md shadow-md bg-slate-900/90 text-slate-200 border-slate-700">
                             Belum Dilabeli
                         </span>
+                        <span id="fast-confidence-badge" class="hidden px-2.5 py-1 rounded-full text-[11px] font-mono font-bold border backdrop-blur-md shadow-md bg-purple-950/90 text-purple-200 border-purple-500/60">
+                            0%
+                        </span>
                     </div>
+                </div>
+
+                <!-- Ringkasan Deteksi Roboflow -->
+                <div id="fast-roboflow-summary" class="hidden mt-2.5 px-3.5 py-2 rounded-xl border border-purple-200/80 bg-purple-50/70 text-[11px] text-purple-900 flex flex-wrap items-center gap-1.5">
                 </div>
 
                 <!-- Informasi Berkas Tepat di Bawah Gambar -->

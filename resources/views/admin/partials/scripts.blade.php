@@ -3951,6 +3951,9 @@
         function renderFastLabelView() {
             const list = getFilteredLabelingItems();
             const previewImg = document.getElementById('fast-preview-img');
+            const boxesLayer = document.getElementById('fast-roboflow-boxes');
+            const rfSummary = document.getElementById('fast-roboflow-summary');
+            const confBadge = document.getElementById('fast-confidence-badge');
             const emptyBox = document.getElementById('fast-preview-empty');
             const counter = document.getElementById('fast-label-counter');
             const filenameEl = document.getElementById('fast-filename');
@@ -3958,6 +3961,9 @@
 
             if (!list || list.length === 0) {
                 if (previewImg) previewImg.classList.add('hidden');
+                if (boxesLayer) boxesLayer.innerHTML = '';
+                if (rfSummary) rfSummary.classList.add('hidden');
+                if (confBadge) confBadge.classList.add('hidden');
                 if (emptyBox) emptyBox.classList.remove('hidden');
                 if (counter) counter.textContent = 'Foto 0 / 0';
                 if (filenameEl) filenameEl.textContent = '-';
@@ -3982,6 +3988,46 @@
             if (badgeEl) {
                 badgeEl.textContent = badgeMeta.text;
                 badgeEl.className = `px-2 py-0.5 rounded text-[11px] font-bold border backdrop-blur-xs ${badgeMeta.class}`;
+            }
+
+            if (confBadge) {
+                if (item.confidence !== null && item.confidence !== undefined) {
+                    confBadge.textContent = `${Number(item.confidence).toFixed(1)}%`;
+                    confBadge.classList.remove('hidden');
+                } else {
+                    confBadge.classList.add('hidden');
+                }
+            }
+
+            // Render Roboflow-style bounding boxes
+            if (boxesLayer) {
+                boxesLayer.innerHTML = '';
+                const preds = (item.roboflow && Array.isArray(item.roboflow.predictions)) ? item.roboflow.predictions : [];
+                const boxColors = ['#a855f7', '#06b6d4', '#10b981', '#f59e0b', '#ec4899'];
+                preds.forEach((p, idx) => {
+                    if (p.width_pct === undefined || p.height_pct === undefined) return;
+                    const color = boxColors[idx % boxColors.length];
+                    const box = document.createElement('div');
+                    box.style.cssText = `position:absolute;left:${p.left_pct}%;top:${p.top_pct}%;width:${p.width_pct}%;height:${p.height_pct}%;border:2px solid ${color};background:${color}1a;border-radius:4px;`;
+                    const tag = document.createElement('span');
+                    tag.style.cssText = `position:absolute;top:-18px;left:-2px;background:${color};color:#fff;font-size:10px;font-weight:700;padding:1px 5px;border-radius:4px 4px 4px 0;white-space:nowrap;font-family:ui-monospace,monospace;`;
+                    tag.textContent = `${p.class} ${Math.round((p.confidence || 0) * 100)}%`;
+                    box.appendChild(tag);
+                    boxesLayer.appendChild(box);
+                });
+            }
+
+            if (rfSummary) {
+                const preds = (item.roboflow && Array.isArray(item.roboflow.predictions)) ? item.roboflow.predictions : [];
+                if (item.roboflow && item.roboflow.used) {
+                    const tagsHtml = preds.length > 0
+                        ? preds.slice(0, 5).map(p => `<span class="px-2 py-0.5 rounded-md bg-white border border-purple-200 font-mono text-[10px] font-bold text-purple-800">${p.class} ${Math.round((p.confidence || 0) * 100)}%</span>`).join('')
+                        : `<span class="text-purple-700 font-medium">Tidak ada objek non-rumah terdeteksi (struktur hunian bersih).</span>`;
+                    rfSummary.innerHTML = `<span class="font-bold text-purple-950 mr-1">Roboflow (${item.roboflow.model_id || 'rfdetr-base'}):</span> ${tagsHtml}`;
+                    rfSummary.classList.remove('hidden');
+                } else {
+                    rfSummary.classList.add('hidden');
+                }
             }
         }
 

@@ -178,6 +178,9 @@ class LabelingController extends Controller
                     'confidence' => isset($info['confidence']) ? (float) $info['confidence'] : null,
                     'needs_review' => $needsReview,
                     'status' => $info['status'] ?? ($needsReview ? 'needs_review' : ($lbl === 'unlabeled' ? 'unlabeled' : 'verified')),
+                    'source' => $info['source'] ?? null,
+                    'ai_reason' => $info['ai_reason'] ?? null,
+                    'roboflow' => $info['roboflow'] ?? null,
                     'url' => $publicUrl,
                     'updated_at' => $info['updated_at'] ?? '-',
                 ];
