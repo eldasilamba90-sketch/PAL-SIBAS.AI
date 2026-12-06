@@ -603,52 +603,28 @@ document.addEventListener('DOMContentLoaded', () => {
 </script>
 
 <!-- Pemutar Musik Latar Otomatis Halaman Developer -->
-<audio id="dev-bgm-audio" src="{{ asset('storage/' . rawurlencode('Balai-Balai, Kopi, dan Tiga Website (Palanro 2026).mp3')) }}" autoplay loop preload="auto"></audio>
-
-<button type="button" id="dev-bgm-toggle" title="Putar / Jeda Musik Latar"
-    style="position:fixed;right:20px;bottom:20px;z-index:50;display:inline-flex;align-items:center;gap:8px;padding:10px 14px;border-radius:9999px;background:rgba(7,21,46,0.92);color:#ffffff;border:1px solid rgba(56,189,248,0.45);box-shadow:0 10px 25px rgba(2,6,23,0.35);font-size:12px;font-weight:700;cursor:pointer;backdrop-filter:blur(8px);transition:transform 0.2s ease,background 0.2s ease;">
-    <span id="dev-bgm-icon" style="display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:9999px;background:#0284c7;color:#fff;">
-        <svg style="width:12px;height:12px;" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
-    </span>
-    <span id="dev-bgm-label" style="max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">Memutar Musik...</span>
-</button>
+<audio id="dev-bgm-audio" src="{{ asset('audio/palanro-2026.mp3') }}" autoplay loop preload="auto"></audio>
 
 <script>
 document.addEventListener('DOMContentLoaded', () => {
     const audio = document.getElementById('dev-bgm-audio');
-    const toggleBtn = document.getElementById('dev-bgm-toggle');
-    const iconWrap = document.getElementById('dev-bgm-icon');
-    const labelEl = document.getElementById('dev-bgm-label');
-    if (!audio || !toggleBtn) return;
+    if (!audio) return;
 
     audio.volume = 0.65;
-    let userPaused = false;
-
-    const iconPlay = '<svg style="width:12px;height:12px;" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>';
-    const iconPause = '<svg style="width:12px;height:12px;" fill="currentColor" viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>';
-
-    function syncBgmUi() {
-        const playing = !audio.paused && !audio.ended;
-        iconWrap.innerHTML = playing ? iconPause : iconPlay;
-        iconWrap.style.background = playing ? '#10b981' : '#0284c7';
-        labelEl.textContent = playing ? 'Balai-Balai, Kopi... (Aktif)' : 'Klik untuk Putar Musik';
-    }
 
     function tryPlayAudio() {
-        if (userPaused) return;
         const p = audio.play();
         if (p && typeof p.then === 'function') {
             p.then(() => {
-                syncBgmUi();
                 removeUnlockListeners();
             }).catch(() => {
-                syncBgmUi();
+                // Browser memblokir autoplay sebelum ada interaksi; akan otomatis berputar saat interaksi pertama
             });
         }
     }
 
     function unlockOnInteraction() {
-        if (!userPaused && audio.paused) {
+        if (audio.paused) {
             tryPlayAudio();
         }
     }
@@ -659,22 +635,6 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     unlockEvents.forEach((evt) => document.addEventListener(evt, unlockOnInteraction, { capture: true, passive: true }));
 
-    toggleBtn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        if (audio.paused) {
-            userPaused = false;
-            tryPlayAudio();
-        } else {
-            userPaused = true;
-            audio.pause();
-            syncBgmUi();
-        }
-    });
-
-    audio.addEventListener('play', syncBgmUi);
-    audio.addEventListener('pause', syncBgmUi);
-
-    syncBgmUi();
     tryPlayAudio();
 });
 </script>
