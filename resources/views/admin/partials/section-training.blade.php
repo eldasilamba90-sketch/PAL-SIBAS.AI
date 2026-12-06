@@ -276,30 +276,30 @@
                                    class="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-xs font-medium text-slate-800 focus:border-slate-900 focus:outline-none">
                         </div>
 
-                        <!-- Split Ratio Data Latih vs Uji -->
+                        <!-- Jumlah Epoch Training -->
                         <div>
-                            <label class="block text-[11px] font-medium text-slate-600 mb-1">Split Ratio (Train : Test)</label>
-                            <select name="split_ratio" id="select-split-ratio" class="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-xs font-medium text-slate-800 focus:border-slate-900 focus:outline-none">
+                            <label class="block text-[11px] font-medium text-slate-600 mb-1">Jumlah Epoch Training</label>
+                            <select name="yolo_epochs" id="select-yolo-epochs" class="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-xs font-medium text-slate-800 focus:border-slate-900 focus:outline-none">
                                 <option value="10" selected>&#9733; 10 (Rekomendasi Laptop - Ringan &amp; Cepat)</option>
-                                <option value="20">20 Sampel / Kelas</option>
-                                <option value="30">30 Sampel / Kelas</option>
-                                <option value="40">40 Sampel / Kelas</option>
-                                <option value="50">50 Sampel / Kelas</option>
-                                <option value="60">60 Sampel / Kelas</option>
-                                <option value="70">70 Sampel / Kelas</option>
-                                <option value="80">80 Sampel / Kelas</option>
-                                <option value="90">90 Sampel / Kelas</option>
-                                <option value="100">100 Sampel / Kelas</option>
-                                <option value="150">150 Sampel / Kelas</option>
-                                <option value="200">200 Sampel / Kelas</option>
-                                <option value="250">250 Sampel / Kelas</option>
-                                <option value="300">300 Sampel / Kelas</option>
-                                <option value="350">350 Sampel / Kelas</option>
-                                <option value="400">400 Sampel / Kelas</option>
-                                <option value="450">450 Sampel / Kelas</option>
-                                <option value="500">500 Sampel / Kelas</option>
+                                <option value="20">20 Epoch</option>
+                                <option value="30">30 Epoch</option>
+                                <option value="40">40 Epoch</option>
+                                <option value="50">50 Epoch</option>
+                                <option value="60">60 Epoch</option>
+                                <option value="70">70 Epoch</option>
+                                <option value="80">80 Epoch</option>
+                                <option value="90">90 Epoch</option>
+                                <option value="100">100 Epoch</option>
+                                <option value="150">150 Epoch</option>
+                                <option value="200">200 Epoch</option>
+                                <option value="250">250 Epoch</option>
+                                <option value="300">300 Epoch</option>
+                                <option value="350">350 Epoch</option>
+                                <option value="400">400 Epoch</option>
+                                <option value="450">450 Epoch</option>
+                                <option value="500">500 Epoch</option>
                             </select>
-                            <p id="split-ratio-laptop-hint" class="mt-1 text-[10px] text-emerald-700 font-medium">&#9733; Mode Ringan Laptop: 10 sampel/kelas (Batch 4, 128px) — aman &amp; cepat untuk laptop.</p>
+                            <p class="mt-1 text-[10px] text-emerald-700 font-medium">&#9733; Mode Ringan Laptop: 10 Epoch — aman &amp; cepat untuk laptop.</p>
                         </div>
 
                         <!-- Target Prediksi Variabel Y -->
@@ -316,25 +316,15 @@
                             <span class="text-xs font-semibold text-emerald-950">Parameter Model Visual YOLO11n-cls (Output: best.pt)</span>
                             <span class="rounded bg-emerald-100 border border-emerald-200 px-2 py-0.5 font-mono text-[10px] font-semibold text-emerald-800">imgsz=160 | 4 Desil Palanro + Non-Rumah</span>
                         </div>
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                            <div>
-                                <label class="block text-[11px] font-medium text-emerald-900 mb-1">Kelas Labeling Foto Unggahan (4 Desil)</label>
-                                <select name="yolo_label" id="select-yolo-label" class="w-full bg-white border border-emerald-200 rounded-lg px-3 py-2 text-xs font-medium text-slate-800 focus:border-emerald-600 focus:outline-none">
-                                    <option value="desil_1" selected>Desil 1: Program Keluarga Harapan / PKH (Skor ≥ 75 — Rusak Berat)</option>
-                                    <option value="desil_2">Desil 2: Bansos Pangan BPNT (Skor 50–74 — Rusak Sedang)</option>
-                                    <option value="desil_3">Desil 3: Bantuan Beras CPP (Skor 25–49 — Sederhana)</option>
-                                    <option value="desil_4">Desil 4: Mandiri / Layak Huni (Skor 0–24 — Kokoh Permanen)</option>
-                                    <option value="bukan_rumah">Bukan Rumah (Filter Penolakan Otomatis Non-Rumah)</option>
-                                </select>
-                            </div>
-                            <div>
-                                <label class="block text-[11px] font-medium text-emerald-900 mb-1">Jumlah Epoch Training (YOLO11n-cls)</label>
-                                <select name="yolo_epochs" id="select-yolo-epochs" class="w-full bg-white border border-emerald-200 rounded-lg px-3 py-2 text-xs font-medium text-slate-800 focus:border-emerald-600 focus:outline-none">
-                                    <option value="3" selected>3 Epoch (Ultra Cepat ±20 detik - Sangat Disarankan)</option>
-                                    <option value="5">5 Epoch (Standar ±35 detik)</option>
-                                    <option value="8">8 Epoch (Presisi ±60 detik)</option>
-                                </select>
-                            </div>
+                        <div>
+                            <label class="block text-[11px] font-medium text-emerald-900 mb-1">Kelas Labeling Foto Unggahan (4 Desil)</label>
+                            <select name="yolo_label" id="select-yolo-label" class="w-full bg-white border border-emerald-200 rounded-lg px-3 py-2 text-xs font-medium text-slate-800 focus:border-emerald-600 focus:outline-none">
+                                <option value="desil_1" selected>Desil 1: Program Keluarga Harapan / PKH (Skor ≥ 75 — Rusak Berat)</option>
+                                <option value="desil_2">Desil 2: Bansos Pangan BPNT (Skor 50–74 — Rusak Sedang)</option>
+                                <option value="desil_3">Desil 3: Bantuan Beras CPP (Skor 25–49 — Sederhana)</option>
+                                <option value="desil_4">Desil 4: Mandiri / Layak Huni (Skor 0–24 — Kokoh Permanen)</option>
+                                <option value="bukan_rumah">Bukan Rumah (Filter Penolakan Otomatis Non-Rumah)</option>
+                            </select>
                         </div>
                         <div class="text-[11px] text-emerald-900/80 leading-relaxed flex flex-wrap items-center gap-1.5">
                             <span>Untuk arsip .ZIP berisi subfolder kelas:</span>

@@ -1,7 +1,9 @@
 import argparse
 import contextlib
+import hashlib
 import io
 import json
+import math
 import os
 import random
 import shutil
@@ -21,8 +23,8 @@ MODELS_DIR = BASE_DIR / "storage" / "app" / "models"
 DATASET_DIR = BASE_DIR / "storage" / "app" / "yolo_dataset"
 RUNS_DIR = BASE_DIR / "storage" / "app" / "yolo_runs"
 
-CLASSES = ["bukan_rumah", "rusak_berat", "rusak_sedang", "kokoh_permanen"]
-IMAGE_EXTS = {".jpg", ".jpeg", ".png", ".webp", ".bmp"}
+CLASSES = ["desil_1", "desil_2", "desil_3", "desil_4", "bukan_rumah"]
+IMAGE_EXTS = {".jpg", ".jpeg", ".png", ".webp"}
 
 SEED_IMAGES = {
     "bukan_rumah": [
@@ -34,7 +36,7 @@ SEED_IMAGES = {
         "public/images/logo-barru-original.png",
         "public/images/logo-palanro.png",
     ],
-    "rusak_berat": [
+    "desil_1": [
         "storage/app/public/prediksi_fotos/UoVQBvtfHq6SjgS5stkujUJiaM4EznjbbilRsR84.jpg",
         "storage/app/public/prediksi_fotos/c9M38IhC8Scfe2PTNMPIr0R5p10cY0MkiiPdyGZg.jpg",
         "storage/app/public/prediksi_fotos/yvUCnniIQJspn1AZJACRBzPhipotBZRvjAmpNX5C.jpg",
@@ -44,14 +46,16 @@ SEED_IMAGES = {
         "storage/app/public/prediksi_fotos/xA1FhoLJwhZ1fJQsY5SNoIvcDn76xyCxSwWUJFmc.jpg",
         "storage/app/public/prediksi_fotos/xOD9j2nOH1Art7DDlMvUKRZk3YVLOowcE02jPUJl.jpg",
     ],
-    "rusak_sedang": [
+    "desil_2": [
         "storage/app/public/prediksi_fotos/0Fv4kK8HNw74n0qhBcL1hHuctwGwdBmCDQ21mFUD.jpg",
         "storage/app/public/prediksi_fotos/AAOUktlbKJUlFcqtt0gQRPBRv1rPtt8H11eoVzoy.jpg",
         "storage/app/public/prediksi_fotos/H7PoGmhPqDoBmg14YR15HAx65KUGU4VSQhNccBEE.jpg",
+    ],
+    "desil_3": [
         "storage/app/public/prediksi_fotos/0o1WrXnb9BDxRxee8iY2bfTxcSx07SDQnLjk4L0y.jpg",
         "storage/app/public/prediksi_fotos/1HmckBsaMMK8vQfMy1qAwd4KhwxJhxgSqsmxuw87.jpg",
     ],
-    "kokoh_permanen": [
+    "desil_4": [
         "storage/app/public/prediksi_fotos/a4weCc0NQVKUSNMud4RdWl4ZqHba9exYDq46IAL9.jpg",
         "storage/app/public/prediksi_fotos/3kQsTGANTNnEwqAjG2CpQxf4y6fjpeT5rQ5txwVw.jpg",
         "storage/app/public/prediksi_fotos/kBblbxcG2iQU09ArlnWDBDt0Eadv5QKh7mjpJ2en.jpg",
@@ -63,13 +67,58 @@ def resolve_class_from_text(text: str):
     t = text.lower().replace("-", "_").replace(" ", "_")
     if any(k in t for k in ("bukan_rumah", "non_rumah", "nonrumah", "not_house", "bukan", "person", "kendaraan", "dokumen", "mobil", "motor", "wajah")):
         return "bukan_rumah"
-    if any(k in t for k in ("rusak_berat", "berat", "lapuk", "parah", "desil_1", "skor_25", "anyaman", "bambu", "bambu_lapuk", "seng_robek", "shack", "dilapidated")):
-        return "rusak_berat"
-    if any(k in t for k in ("rusak_sedang", "sedang", "semi_permanen", "tambalan", "skor_15", "papan", "kayu", "wood", "timber", "desil_2", "desil_3")):
-        return "rusak_sedang"
-    if any(k in t for k in ("kokoh_permanen", "kokoh", "permanen", "layak", "baik", "skor_0", "beton", "batu", "tembok", "concrete", "brick", "stone", "mandiri", "desil_4")):
-        return "kokoh_permanen"
+    if any(k in t for k in ("desil_1", "desil1", "rusak_berat", "berat", "lapuk", "parah", "skor_25", "anyaman", "bambu", "seng_robek", "shack", "dilapidated", "pkh")):
+        return "desil_1"
+    if any(k in t for k in ("desil_2", "desil2", "rusak_sedang", "sedang", "semi_permanen", "tambalan", "skor_15", "papan", "kayu", "wood", "timber", "bpnt", "sembako")):
+        return "desil_2"
+    if any(k in t for k in ("desil_3", "desil3", "rusak_ringan", "ringan", "skor_10", "cpp", "beras")):
+        return "desil_3"
+    if any(k in t for k in ("desil_4", "desil4", "kokoh_permanen", "kokoh", "permanen", "layak", "baik", "skor_0", "beton", "batu", "tembok", "concrete", "brick", "stone", "mandiri")):
+        return "desil_4"
     return None
+
+
+def compute_sha256(path: Path) -> str:
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(65536), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def deduplicate_train_val_by_hash() -> int:
+    """Pastikan tidak ada foto identik (berdasarkan SHA-256) yang berada di train/ dan val/ sekaligus."""
+    removed = 0
+    seen_val_hashes = set()
+    for cls in CLASSES:
+        val_dir = DATASET_DIR / "val" / cls
+        if not val_dir.exists():
+            continue
+        for p in sorted(val_dir.glob("*")):
+            if not p.is_file() or p.suffix.lower() not in IMAGE_EXTS:
+                continue
+            digest = compute_sha256(p)
+            if digest in seen_val_hashes:
+                p.unlink(missing_ok=True)
+                removed += 1
+            else:
+                seen_val_hashes.add(digest)
+
+    seen_train_hashes = set()
+    for cls in CLASSES:
+        train_dir = DATASET_DIR / "train" / cls
+        if not train_dir.exists():
+            continue
+        for p in sorted(train_dir.glob("*")):
+            if not p.is_file() or p.suffix.lower() not in IMAGE_EXTS:
+                continue
+            digest = compute_sha256(p)
+            if digest in seen_val_hashes or digest in seen_train_hashes:
+                p.unlink(missing_ok=True)
+                removed += 1
+            else:
+                seen_train_hashes.add(digest)
+    return removed
 
 
 def safe_copy_as_jpg(src_path: Path, dst_path: Path, max_dim: int = 640) -> bool:
@@ -250,25 +299,32 @@ def ingest_zip(zip_path: Path, fallback_label: str, val_ratio: float, max_per_cl
     return added
 
 
-def balance_training_augmentations(min_train_per_class: int = 8, max_train_per_class: int = 30):
-    counts = {}
+def balance_training_augmentations(min_train_per_class: int = 8, max_train_per_class: int = 100):
+    dedup_removed = deduplicate_train_val_by_hash()
+
+    # Hitung distribusi awal dan terapkan aturan ketimpangan maksimal 3x antar kelas (augmentasi otomatis jika timpang)
+    raw_counts = {}
     for cls in CLASSES:
         train_dir = DATASET_DIR / "train" / cls
         val_dir = DATASET_DIR / "val" / cls
         originals = sorted([p for p in train_dir.glob("*.jpg") if "__" not in p.stem])
         val_files = sorted(val_dir.glob("*.jpg"))
-
-        # Pastikan set validasi selalu memiliki minimal 1 sampel
         if not val_files and len(originals) >= 2:
             moved = val_dir / originals[0].name
             shutil.move(str(originals[0]), str(moved))
             originals = originals[1:]
-            val_files = [moved]
-        elif not val_files and len(originals) == 1:
-            shutil.copy2(str(originals[0]), str(val_dir / originals[0].name))
-            val_files = [val_dir / originals[0].name]
+        raw_counts[cls] = len(list(train_dir.glob("*.jpg")))
 
-        # Batasi agar folder train tidak menumpuk ratusan gambar dari sesi sebelumnya
+    max_class_count = max(raw_counts.values(), default=0)
+    imbalance_floor = math.ceil(max_class_count / 3.0) if max_class_count > 0 else min_train_per_class
+    target_min = max(min_train_per_class, imbalance_floor)
+
+    counts = {}
+    for cls in CLASSES:
+        train_dir = DATASET_DIR / "train" / cls
+        val_dir = DATASET_DIR / "val" / cls
+        originals = sorted([p for p in train_dir.glob("*.jpg") if "__" not in p.stem])
+
         if len(originals) > max_train_per_class:
             excess = originals[:-max_train_per_class]
             for ex in excess:
@@ -276,8 +332,8 @@ def balance_training_augmentations(min_train_per_class: int = 8, max_train_per_c
             originals = originals[-max_train_per_class:]
 
         total_train = len(list(train_dir.glob("*.jpg")))
-        if total_train < min_train_per_class and originals:
-            needed = min_train_per_class - total_train
+        if total_train < target_min and originals:
+            needed = target_min - total_train
             for orig in originals:
                 if needed <= 0:
                     break
@@ -287,6 +343,7 @@ def balance_training_augmentations(min_train_per_class: int = 8, max_train_per_c
         counts[cls] = {
             "train": len(list(train_dir.glob("*.jpg"))),
             "val": len(list(val_dir.glob("*.jpg"))),
+            "dedup_removed": dedup_removed,
         }
     return counts
 
@@ -364,7 +421,7 @@ def main():
             effective_imgsz = args.imgsz
         results = model.train(
             data=str(DATASET_DIR),
-            epochs=max(3, min(args.epochs, 50)),
+            epochs=max(10, min(args.epochs, 500)),
             imgsz=effective_imgsz,
             batch=batch_size,
             workers=0,
@@ -443,7 +500,7 @@ def main():
         "best_pt_path": "storage/app/models/best.pt",
         "weights_size_mb": round(target_palanro.stat().st_size / (1024 * 1024), 2) if target_palanro.exists() else 0,
         "classes": CLASSES,
-        "epochs": max(3, min(args.epochs, 50)),
+        "epochs": max(10, min(args.epochs, 500)),
         "imgsz": args.imgsz,
         "top1_accuracy": top1_acc,
         "val_correct": val_correct,

@@ -294,23 +294,23 @@ class TrainingController extends Controller
             'nama_dataset' => ['nullable', 'string', 'max:150'],
             'split_ratio' => ['nullable', 'string', 'max:20'],
             'yolo_label' => ['nullable', 'string', 'in:bukan_rumah,rusak_berat,rusak_sedang,kokoh_permanen,desil_1,desil_2,desil_3,desil_4'],
-            'yolo_epochs' => ['nullable', 'integer', 'min:3', 'max:30'],
+            'yolo_epochs' => ['nullable', 'integer', 'min:1', 'max:500'],
         ]);
 
         $format = $validated['format_dataset'];
         $splitRatio = $validated['split_ratio'] ?? '10';
         $rawYoloLabel = $validated['yolo_label'] ?? 'desil_1';
         $yoloLabelMap = [
-            'desil_1' => 'rusak_berat',
-            'desil_2' => 'rusak_sedang',
-            'desil_3' => 'rusak_sedang',
-            'desil_4' => 'kokoh_permanen',
-            'rusak_berat' => 'rusak_berat',
-            'rusak_sedang' => 'rusak_sedang',
-            'kokoh_permanen' => 'kokoh_permanen',
+            'desil_1' => 'desil_1',
+            'desil_2' => 'desil_2',
+            'desil_3' => 'desil_3',
+            'desil_4' => 'desil_4',
+            'rusak_berat' => 'desil_1',
+            'rusak_sedang' => 'desil_2',
+            'kokoh_permanen' => 'desil_4',
             'bukan_rumah' => 'bukan_rumah',
         ];
-        $yoloLabel = $yoloLabelMap[$rawYoloLabel] ?? 'rusak_berat';
+        $yoloLabel = $yoloLabelMap[$rawYoloLabel] ?? 'desil_1';
         $yoloEpochs = (int) ($validated['yolo_epochs'] ?? 5);
         $defaultPrefix = ($format === 'gambar') ? 'YOLO11n-cls-' : 'Model-OLS-';
         $namaDataset = $validated['nama_dataset'] ?? ($defaultPrefix . ucfirst($format) . '-' . date('Ymd_His'));

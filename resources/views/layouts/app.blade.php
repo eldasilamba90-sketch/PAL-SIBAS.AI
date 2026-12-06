@@ -314,7 +314,7 @@
                 </div>
 
                 <div class="mt-12 flex flex-col items-center justify-center gap-4 border-t border-blue-900/60 pt-8 text-xs text-slate-400 text-center">
-                    <p>&copy; {{ date('Y') }} PAL-SIBAS.AI - Pemerintah Kelurahan Palanro &amp; KKN-T UNIVERSITAS DIPA MAKASSAR.</p>
+                    <p>&copy; {{ date('Y') }} PAL-SIBAS.AI - Pemerintah Kelurahan Palanro &amp; <a href="{{ route('developer') }}" class="text-sky-400 hover:text-white underline decoration-sky-400/50 underline-offset-4 transition-colors font-semibold">KKN-T UNIVERSITAS DIPA MAKASSAR</a>.</p>
                 </div>
             </div>
         </footer>

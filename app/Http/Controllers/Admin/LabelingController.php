@@ -140,11 +140,12 @@ class LabelingController extends Controller
             $this->seedInitialAnnotations();
             $annotations = $this->getAnnotations();
         }
-        $filter = $request->query('filter', 'all'); // all, unlabeled, desil_1, desil_2, desil_3, desil_4, bukan_rumah
+        $filter = $request->query('filter', 'all'); // all, unlabeled, needs_review, desil_1, desil_2, desil_3, desil_4, bukan_rumah
 
         $stats = [
             'total' => count($annotations),
             'unlabeled' => 0,
+            'needs_review' => 0,
             'desil_1' => 0,
             'desil_2' => 0,
             'desil_3' => 0,
@@ -155,17 +156,28 @@ class LabelingController extends Controller
         $items = [];
         foreach ($annotations as $filename => $info) {
             $lbl = $info['label'] ?? 'unlabeled';
+            $needsReview = !empty($info['needs_review']);
+            if ($needsReview) {
+                $stats['needs_review']++;
+            }
             if (isset($stats[$lbl])) {
                 $stats[$lbl]++;
             } else {
                 $stats['unlabeled']++;
             }
 
-            if ($filter === 'all' || $filter === $lbl) {
+            $matchFilter = ($filter === 'all')
+                || ($filter === 'needs_review' && $needsReview)
+                || ($filter === $lbl);
+
+            if ($matchFilter) {
                 $publicUrl = route('admin.labeling.image', ['filename' => $filename]);
                 $items[] = [
                     'filename' => $filename,
                     'label' => $lbl,
+                    'confidence' => isset($info['confidence']) ? (float) $info['confidence'] : null,
+                    'needs_review' => $needsReview,
+                    'status' => $info['status'] ?? ($needsReview ? 'needs_review' : ($lbl === 'unlabeled' ? 'unlabeled' : 'verified')),
                     'url' => $publicUrl,
                     'updated_at' => $info['updated_at'] ?? '-',
                 ];
@@ -241,6 +253,9 @@ class LabelingController extends Controller
 
         $annotations = $this->getAnnotations();
         $uploadedCount = 0;
+        $newlyUploadedKeys = [];
+        $hasZipUpload = false;
+        $maxBytesPerUpload = 50 * 1024 * 1024; // Maksimal 50 MB per unggahan
         $classCount = [
             'desil_1' => 0,
             'desil_2' => 0,
@@ -279,11 +294,25 @@ class LabelingController extends Controller
         foreach ($rawFiles as $fileIdx => $file) {
             if (!$file || !$file->isValid()) continue;
 
+            if ($file->getSize() > $maxBytesPerUpload) {
+                return response()->json([
+                    'success' => false,
+                    'message' => "Ukuran berkas '{$file->getClientOriginalName()}' melebihi batas maksimal 50 MB.",
+                ], 422);
+            }
+
             $origName = $file->getClientOriginalName();
             $ext = strtolower($file->getClientOriginalExtension());
+            if (!in_array($ext, ['jpg', 'jpeg', 'png', 'webp', 'zip'], true)) {
+                return response()->json([
+                    'success' => false,
+                    'message' => "Format berkas '{$origName}' tidak didukung. Gunakan .jpg, .jpeg, .png, .webp, atau .zip.",
+                ], 422);
+            }
 
-            // 1. Ekstraksi Berkas .ZIP Cepat (Native C ZipArchive::extractTo + Direktori Scan)
+            // 1. Ekstraksi Berkas .ZIP ke storage/app/labeled_dataset/<batch>/
             if ($ext === 'zip' || $file->getMimeType() === 'application/zip') {
+                $hasZipUpload = true;
                 if (!class_exists('ZipArchive')) {
                     return response()->json([
                         'success' => false,
@@ -292,12 +321,12 @@ class LabelingController extends Controller
                 }
                 $zip = new \ZipArchive();
                 if ($zip->open($file->getRealPath()) === true) {
-                    $tempDir = storage_path('app/temp_zip_' . uniqid() . '_' . time());
+                    $batchFolder = 'batch_' . date('Ymd_His') . '_' . Str::random(5);
+                    $tempDir = storage_path('app/labeled_dataset/' . $batchFolder);
                     if (!is_dir($tempDir)) {
                         @mkdir($tempDir, 0777, true);
                     }
 
-                    // Ekstraksi 100% native C via libzip (50x - 100x lebih cepat dari stream PHP manual)
                     $zip->extractTo($tempDir);
                     $zip->close();
 
@@ -320,7 +349,7 @@ class LabelingController extends Controller
                         }
 
                         $fext = strtolower($fileInfo->getExtension());
-                        if (!in_array($fext, ['jpg', 'jpeg', 'png', 'webp', 'bmp'])) {
+                        if (!in_array($fext, ['jpg', 'jpeg', 'png', 'webp'])) {
                             @unlink($pathname);
                             continue;
                         }
@@ -329,35 +358,33 @@ class LabelingController extends Controller
                         $entryDir = dirname($relPath);
                         $entryLabel = $resolveSubfolderLabel($entryDir, $defaultLabel);
 
-                        $imgExt = in_array($fext, ['jpg', 'jpeg', 'png', 'webp']) ? $fext : 'jpg';
-                        $cleanName = $batchPrefix . ($batchIdx++) . '_' . Str::random(8) . '.' . $imgExt;
+                        $cleanName = $batchPrefix . ($batchIdx++) . '_' . Str::random(8) . '.' . $fext;
                         $destPath = $this->imagesDir . '/' . $cleanName;
 
-                        // Pindahkan berkas secara instan di filesystem lokal
-                        if (@rename($pathname, $destPath) || @copy($pathname, $destPath)) {
-                            @unlink($pathname);
+                        if (@copy($pathname, $destPath)) {
                             $annotations[$cleanName] = [
                                 'filename' => $cleanName,
                                 'original_name' => $fileInfo->getFilename(),
+                                'batch_dir' => $batchFolder,
                                 'label' => $entryLabel,
+                                'confidence' => null,
+                                'needs_review' => $entryLabel === 'unlabeled',
+                                'status' => $entryLabel === 'unlabeled' ? 'unlabeled' : 'verified',
                                 'source' => 'zip_upload',
                                 'updated_at' => date('Y-m-d H:i:s'),
                             ];
+                            $newlyUploadedKeys[] = $cleanName;
                             $uploadedCount++;
                             if (isset($classCount[$entryLabel])) {
                                 $classCount[$entryLabel]++;
                             }
                         }
                     }
-
-                    // Bersihkan folder temporary
-                    $this->deleteDirectory($tempDir);
                 }
             }
             // 2. Berkas Gambar Satuan / Jamak (JPG, PNG, WEBP)
-            elseif (in_array($ext, ['jpg', 'jpeg', 'png', 'webp', 'bmp'])) {
-                $imgExt = in_array($ext, ['jpg', 'jpeg', 'png', 'webp']) ? $ext : 'jpg';
-                $cleanName = Str::random(24) . '.' . $imgExt;
+            elseif (in_array($ext, ['jpg', 'jpeg', 'png', 'webp'])) {
+                $cleanName = Str::random(24) . '.' . $ext;
                 $file->move($this->imagesDir, $cleanName);
 
                 $relPath = isset($relativePaths[$fileIdx]) ? str_replace('\\', '/', (string) $relativePaths[$fileIdx]) : '';
@@ -367,9 +394,13 @@ class LabelingController extends Controller
                     'filename' => $cleanName,
                     'original_name' => $origName,
                     'label' => $resolvedLabel,
+                    'confidence' => null,
+                    'needs_review' => $resolvedLabel === 'unlabeled',
+                    'status' => $resolvedLabel === 'unlabeled' ? 'unlabeled' : 'verified',
                     'source' => $relPath !== '' ? 'zip_upload' : 'admin_upload',
                     'updated_at' => date('Y-m-d H:i:s'),
                 ];
+                $newlyUploadedKeys[] = $cleanName;
                 $uploadedCount++;
                 if (isset($classCount[$resolvedLabel])) {
                     $classCount[$resolvedLabel]++;
@@ -384,11 +415,78 @@ class LabelingController extends Controller
             ], 422);
         }
 
-        $this->saveAnnotations($annotations);
+        $queued = false;
+        // Aturan A: ZIP > 50 foto dialihkan ke Laravel Queue; <= 50 foto diproses sinkron via scripts/auto_label_batch.py
+        if ($hasZipUpload && count($newlyUploadedKeys) > 50) {
+            foreach ($newlyUploadedKeys as $k) {
+                $annotations[$k]['needs_review'] = true;
+                $annotations[$k]['status'] = 'queued';
+            }
+            $this->saveAnnotations($annotations);
+            \App\Jobs\ProcessAutoLabelBatchJob::dispatch($newlyUploadedKeys, $this->imagesDir, $this->annotationsPath);
+            $queued = true;
+        } else {
+            // Jalankan auto_label_batch.py secara sinkron untuk foto baru yang belum berlabel
+            $toAutoLabel = array_values(array_filter($newlyUploadedKeys, fn($k) => ($annotations[$k]['label'] ?? 'unlabeled') === 'unlabeled'));
+            if (!empty($toAutoLabel)) {
+                $fullPaths = [];
+                $pathToKey = [];
+                foreach ($toAutoLabel as $k) {
+                    $fp = $this->imagesDir . '/' . $k;
+                    if (file_exists($fp)) {
+                        $fullPaths[] = $fp;
+                        $pathToKey[str_replace('\\', '/', $fp)] = $k;
+                    }
+                }
+                if (!empty($fullPaths)) {
+                    $listFile = storage_path('app/auto_label_sync_' . uniqid() . '.json');
+                    file_put_contents($listFile, json_encode($fullPaths, JSON_UNESCAPED_SLASHES));
+                    $pythonPath = env('PYTHON_BINARY') ?: (PHP_OS_FAMILY === 'Windows'
+                        ? (file_exists('C:\\Program Files\\Python313\\python.exe') ? 'C:\\Program Files\\Python313\\python.exe' : 'py -3.13')
+                        : 'python3');
+                    $scriptPath = base_path('scripts/auto_label_batch.py');
+                    $cmd = '"' . $pythonPath . '" "' . $scriptPath . '" --file-list "' . $listFile . '" 2>&1';
+                    $output = @shell_exec($cmd);
+                    @unlink($listFile);
+
+                    $jsonStart = strpos((string) $output, '{');
+                    $jsonEnd = strrpos((string) $output, '}');
+                    $parsed = ($jsonStart !== false && $jsonEnd !== false)
+                        ? json_decode(substr((string) $output, $jsonStart, $jsonEnd - $jsonStart + 1), true)
+                        : null;
+                    if ($parsed && !empty($parsed['results'])) {
+                        foreach ($parsed['results'] as $item) {
+                            $norm = str_replace('\\', '/', $item['path'] ?? '');
+                            $k = $pathToKey[$norm] ?? null;
+                            if ($k && isset($annotations[$k])) {
+                                $conf = (float) ($item['confidence'] ?? 0);
+                                $needsReview = $conf < 80.0;
+                                $newLbl = $item['label'] ?? 'desil_3';
+                                $annotations[$k]['label'] = $newLbl;
+                                $annotations[$k]['confidence'] = $conf;
+                                $annotations[$k]['needs_review'] = $needsReview;
+                                $annotations[$k]['status'] = $needsReview ? 'needs_review' : 'auto_labeled';
+                                $annotations[$k]['auto_reason'] = $item['reason'] ?? '';
+                                if (isset($classCount['unlabeled']) && $classCount['unlabeled'] > 0) {
+                                    $classCount['unlabeled']--;
+                                }
+                                if (isset($classCount[$newLbl])) {
+                                    $classCount[$newLbl]++;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            $this->saveAnnotations($annotations);
+        }
 
         return response()->json([
             'success' => true,
-            'message' => "Berhasil mengunggah {$uploadedCount} foto citra baru ke Studio Labeling.",
+            'queued' => $queued,
+            'message' => $queued
+                ? "Berhasil mengunggah {$uploadedCount} foto (>50 foto). Auto-labeling sedang diproses di latar belakang (Queue)."
+                : "Berhasil mengunggah {$uploadedCount} foto citra baru dan menjalankan auto-labeling.",
             'uploaded_count' => $uploadedCount,
             'count' => $uploadedCount,
             'class_breakdown' => $classCount,
@@ -420,12 +518,15 @@ class LabelingController extends Controller
             }
         }
 
-        $annotations[$filename] = [
+        $annotations[$filename] = array_merge($annotations[$filename] ?? [], [
             'filename' => $filename,
             'label' => $label,
+            'confidence' => 100.0,
+            'needs_review' => $label === 'unlabeled',
+            'status' => $label === 'unlabeled' ? 'unlabeled' : 'verified',
             'source' => $annotations[$filename]['source'] ?? 'manual_label',
             'updated_at' => date('Y-m-d H:i:s'),
-        ];
+        ]);
 
         $this->saveAnnotations($annotations);
 
@@ -455,12 +556,15 @@ class LabelingController extends Controller
 
         foreach ($filenames as $fn) {
             $cleanName = basename($fn);
-            $annotations[$cleanName] = [
+            $annotations[$cleanName] = array_merge($annotations[$cleanName] ?? [], [
                 'filename' => $cleanName,
                 'label' => $label,
+                'confidence' => 100.0,
+                'needs_review' => $label === 'unlabeled',
+                'status' => $label === 'unlabeled' ? 'unlabeled' : 'verified',
                 'source' => $annotations[$cleanName]['source'] ?? 'batch_label',
                 'updated_at' => date('Y-m-d H:i:s'),
-            ];
+            ]);
             $updatedCount++;
         }
 
@@ -658,50 +762,82 @@ class LabelingController extends Controller
     public function trainNow(Request $request)
     {
         $annotations = $this->getAnnotations();
-        $labeled = array_filter($annotations, fn($a) => ($a['label'] ?? 'unlabeled') !== 'unlabeled');
+        $fiveClasses = ['desil_1', 'desil_2', 'desil_3', 'desil_4', 'bukan_rumah'];
 
-        if (count($labeled) < 4) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Minimal dibutuhkan 4 foto terlabel untuk memulai pelatihan model visual.',
-            ], 422);
-        }
+        // Aturan A & C: Foto dengan needs_review = true TIDAK boleh ikut training sebelum dikonfirmasi admin
+        $verified = array_filter($annotations, function ($a) use ($fiveClasses) {
+            $lbl = $a['label'] ?? 'unlabeled';
+            $needsReview = !empty($a['needs_review']);
+            return !$needsReview && in_array($lbl, $fiveClasses, true);
+        });
 
-        // Petakan desil ke kelas folder YOLO
-        $clsMap = [
-            'desil_1' => 'rusak_berat',
-            'desil_2' => 'rusak_sedang',
-            'desil_3' => 'rusak_sedang',
-            'desil_4' => 'kokoh_permanen',
-            'bukan_rumah' => 'bukan_rumah',
-        ];
-
-        $yoloDir = storage_path('app/yolo_dataset');
-
-        // Pastikan struktur folder ada
-        foreach (['train', 'val'] as $split) {
-            foreach (['rusak_berat', 'rusak_sedang', 'kokoh_permanen', 'bukan_rumah'] as $c) {
-                $dir = $yoloDir . '/' . $split . '/' . $c;
-                if (!file_exists($dir)) @mkdir($dir, 0777, true);
+        // Aturan C: Setiap kelas minimal punya 20 foto terverifikasi
+        $minPerClass = 20;
+        $perClassCounts = array_fill_keys($fiveClasses, 0);
+        foreach ($verified as $info) {
+            $lbl = $info['label'];
+            if (isset($perClassCounts[$lbl])) {
+                $perClassCounts[$lbl]++;
             }
         }
 
-        $copied = 0;
-        foreach ($labeled as $fn => $info) {
-            $src = $this->imagesDir . '/' . $fn;
-            if (!file_exists($src)) continue;
-
-            $yoloClass = $clsMap[$info['label']] ?? 'rusak_berat';
-            // Bagi 80% train, 20% val berdasarkan hash
-            $split = (crc32($fn) % 5 === 0) ? 'val' : 'train';
-            $dest = $yoloDir . '/' . $split . '/' . $yoloClass . '/' . $fn;
-
-            @copy($src, $dest);
-            $copied++;
+        $shortClasses = [];
+        foreach ($perClassCounts as $cls => $cnt) {
+            if ($cnt < $minPerClass) {
+                $shortClasses[] = "{$cls} ({$cnt}/{$minPerClass})";
+            }
+        }
+        if (!empty($shortClasses)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Pelatihan ditolak: Setiap kelas minimal memiliki ' . $minPerClass . ' foto terverifikasi (tidak termasuk Perlu Review). Kelas yang kurang: ' . implode(', ', $shortClasses) . '.',
+                'class_counts' => $perClassCounts,
+            ], 422);
         }
 
+        $yoloDir = storage_path('app/yolo_dataset');
+        // Bersihkan split lama agar tidak ada kebocoran antar sesi
+        foreach (['train', 'val'] as $split) {
+            foreach ($fiveClasses as $c) {
+                $dir = $yoloDir . '/' . $split . '/' . $c;
+                if (is_dir($dir)) {
+                    $this->deleteDirectory($dir);
+                }
+                @mkdir($dir, 0777, true);
+            }
+        }
+
+        // Aturan C: Deduplikasi dengan content hash SHA-256 agar foto identik tidak masuk train & val sekaligus
+        $seenHashes = [];
+        $groupedByClass = array_fill_keys($fiveClasses, []);
+        foreach ($verified as $fn => $info) {
+            $src = $this->imagesDir . '/' . $fn;
+            if (!file_exists($src)) continue;
+            $sha = hash_file('sha256', $src);
+            if (isset($seenHashes[$sha])) {
+                continue;
+            }
+            $seenHashes[$sha] = true;
+            $groupedByClass[$info['label']][] = ['fn' => $fn, 'src' => $src];
+        }
+
+        $copied = 0;
+        foreach ($groupedByClass as $cls => $items) {
+            $total = count($items);
+            $valCount = max(1, (int) round($total * 0.2));
+            foreach ($items as $idx => $item) {
+                $split = ($idx < $valCount) ? 'val' : 'train';
+                $dest = $yoloDir . '/' . $split . '/' . $cls . '/' . $item['fn'];
+                if (@copy($item['src'], $dest)) {
+                    $copied++;
+                }
+            }
+        }
+
+        $epochs = max(10, min(500, (int) $request->input('epochs', 10)));
+
         // Jalankan pelatihan YOLO11n-cls secara langsung via scripts/train_yolo_cls.py
-        @set_time_limit(300);
+        @set_time_limit(600);
         $pythonPath = env('PYTHON_BINARY');
         if (empty($pythonPath)) {
             if (PHP_OS_FAMILY === 'Windows') {
@@ -712,7 +848,7 @@ class LabelingController extends Controller
         }
         $scriptPath = base_path('scripts/train_yolo_cls.py');
         $sessionName = 'YOLO11n-cls-StudioLabeling-' . date('Ymd_His');
-        $cmd = '"' . $pythonPath . '" "' . $scriptPath . '" --mode bootstrap --epochs 3 --session-name "' . $sessionName . '" 2>&1';
+        $cmd = '"' . $pythonPath . '" "' . $scriptPath . '" --mode bootstrap --epochs ' . $epochs . ' --session-name "' . $sessionName . '" 2>&1';
         $output = shell_exec($cmd);
 
         $jsonStart = strpos($output, '{');
@@ -749,10 +885,10 @@ class LabelingController extends Controller
             'nama_dataset' => $sessionName,
             'format_dataset' => 'gambar',
             'file_dataset' => 'storage/app/labeled_dataset',
-            'ukuran_file' => count($labeled) . ' Foto Terlabel',
-            'jumlah_file' => count($labeled),
+            'ukuran_file' => count($verified) . ' Foto Terverifikasi',
+            'jumlah_file' => count($verified),
             'split_ratio' => '80:20',
-            'jumlah_sampel' => count($labeled),
+            'jumlah_sampel' => count($verified),
             'konstanta' => 0.0000,
             'koefisien_x1_dinding' => 1.0000,
             'koefisien_x2_lantai' => 1.0000,

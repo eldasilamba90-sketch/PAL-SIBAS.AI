@@ -33,6 +33,7 @@ Route::get('/data-rumah/export', [DataRumahPublikController::class, 'exportCsv']
 Route::get('/data-rumah/export-csv', [DataRumahPublikController::class, 'exportCsv'])->name('data-rumah.export_csv');
 
 Route::get('/kriteria', [KriteriaPublikController::class, 'index'])->name('kriteria');
+Route::view('/developer', 'pages.developer')->name('developer');
 
 Route::get('/sitemap.xml', [SeoController::class, 'sitemap'])->name('seo.sitemap');
 Route::get('/llms.txt', [SeoController::class, 'llms'])->name('seo.llms');

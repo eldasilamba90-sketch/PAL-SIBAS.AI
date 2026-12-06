@@ -117,6 +117,14 @@ class PrediksiPublikController extends Controller
             }
         }
 
+        // Prioritaskan prediksi terakhir yang baru disimpan pada sesi browser ini (untuk tamu maupun admin)
+        if (session()->has('last_prediksi_id')) {
+            $sessionPred = PrediksiBansos::find(session('last_prediksi_id'));
+            if ($sessionPred) {
+                $userProfile['existing_prediksi'] = $sessionPred;
+            }
+        }
+
         return view('pages.prediksi', compact(
             'kriteriaList',
             'kriteriaGrouped',
@@ -201,9 +209,11 @@ class PrediksiPublikController extends Controller
         $x2 = (float)($request->input('x2_samping_kiri') ?? $request->input('x2_lantai') ?? 0);
         $x3 = (float)($request->input('x3_samping_kanan') ?? $request->input('x3_ruang_tamu') ?? 0);
         $x4 = (float)($request->input('x4_belakang') ?? $request->input('x4_listrik') ?? 0);
+        $assessedSides = max(1, min(4, (int)($request->input('assessed_sides') ?? 4)));
 
-        // Persamaan Regresi Linear OLS: Y = b0 + b1X1 + b2X2 + b3X3 + b4X4
-        $hasilY = $b0 + ($b1 * $x1) + ($b2 * $x2) + ($b3 * $x3) + ($b4 * $x4);
+        // Persamaan Regresi Linear OLS: Y = b0 + (b1X1 + b2X2 + b3X3 + b4X4) * (4 / assessedSides)
+        $linearSum = ($b1 * $x1) + ($b2 * $x2) + ($b3 * $x3) + ($b4 * $x4);
+        $hasilY = $b0 + ($linearSum * (4.0 / $assessedSides));
         $totalSkor = min(100.0, max(0.0, round($hasilY, 2)));
 
         if ($totalSkor >= 75) {
@@ -252,6 +262,8 @@ class PrediksiPublikController extends Controller
             'status_kelayakan' => $statusKelayakan,
             'rekomendasi_program' => $rekomendasi,
         ]);
+
+        session(['last_prediksi_id' => $prediksi->id_prediksi]);
 
         // 2. Simpan atau perbarui di DataRumah agar muncul pada basis data warga
         $lingkunganRwMap = [
@@ -353,8 +365,8 @@ class PrediksiPublikController extends Controller
                 ], 422);
             }
 
-            // Batasi maksimal 4 foto (1-4 sisi rumah: Depan, Samping Kiri, Samping Kanan, Belakang)
-            $files = array_slice($files, 0, 4);
+            // Batasi maksimal 12 foto (maks. 3 foto per sisi: Depan, Samping Kiri, Samping Kanan, Belakang)
+            $files = array_slice($files, 0, 12);
 
             $storedPaths = [];
             $fullPaths = [];

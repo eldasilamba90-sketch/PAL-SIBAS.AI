@@ -302,11 +302,14 @@ def predict_yolo_world(image_path):
 
         max_house_conf = max([d["conf"] for d in house_detections], default=0.0)
         max_house_area = max([d["area_ratio"] for d in house_detections], default=0.0)
+        total_house_area = min(1.0, sum(d["area_ratio"] for d in house_detections))
+        effective_house_area = max(max_house_area, total_house_area * 0.7)
         best_house_label = next((d["label"] for d in house_detections if d["conf"] == max_house_conf), None)
 
         max_non_house_conf = max([d["conf"] for d in non_house_detections], default=0.0)
-        max_non_house_area = max([d["area_ratio"] for d in non_house_detections], default=0.0)
-        best_non_house_label = next((d["label"] for d in non_house_detections if d["conf"] == max_non_house_conf), None)
+        best_non_house_det = max(non_house_detections, key=lambda d: d["conf"], default=None)
+        best_non_house_label = best_non_house_det["label"] if best_non_house_det else None
+        best_non_house_area = best_non_house_det["area_ratio"] if best_non_house_det else 0.0
 
         PERSON_LABELS = {
             "person", "human figure", "woman", "man", "human face", "portrait", "selfie",
@@ -334,56 +337,68 @@ def predict_yolo_world(image_path):
         # Hanya hitung area objek non-rumah jika confidence cukup meyakinkan (conf >= 0.18)
         significant_non_house = [d for d in non_house_detections if d["conf"] >= 0.18]
         max_non_house_area = max([d["area_ratio"] for d in significant_non_house], default=0.0)
+        max_vehicle_area = max([d["area_ratio"] for d in significant_non_house if d["label"] in VEHICLE_LABELS], default=0.0)
+        max_animal_area = max([d["area_ratio"] for d in significant_non_house if d["label"] in ANIMAL_LABELS], default=0.0)
+        max_indoor_area = max([d["area_ratio"] for d in significant_non_house if d["label"] in INDOOR_LABELS], default=0.0)
+
+        # Jika rumah terdeteksi cukup jelas dan lebih dominan daripada objek non-rumah, jangan mudah menolak
+        strong_house_present = (
+            len(house_detections) > 0
+            and (
+                (max_house_conf >= 0.25 and effective_house_area >= 0.20 and max_house_conf >= max_non_house_conf)
+                or (max_house_conf >= 0.15 and effective_house_area >= 0.45)
+            )
+        )
 
         # Cek apakah terdeteksi non-rumah dominan:
         is_dominant_person = (
             any(
                 d["label"] in ["human face", "portrait", "selfie", "ghost", "phantom", "spooky figure", "creature", "monster"]
-                and d["conf"] >= 0.20
+                and d["conf"] >= 0.25
                 for d in non_house_detections
             ) or (
                 any(
                     d["label"] in ["person", "human figure", "woman", "man", "child"]
-                    and d["conf"] >= 0.45
-                    and d["area_ratio"] >= 0.45
+                    and ((d["conf"] >= 0.45 and d["area_ratio"] >= 0.45) or (d["conf"] >= 0.30 and d["area_ratio"] >= 0.35 and max_house_area < 0.30))
                     for d in non_house_detections
                 )
             ) or (
                 best_non_house_label in PERSON_LABELS
                 and max_non_house_conf >= 0.50
-                and max_non_house_area >= 0.40
-                and max_house_area < 0.20
+                and best_non_house_area >= 0.40
+                and effective_house_area < 0.20
             )
-        )
+        ) and not strong_house_present
 
         is_dominant_animal = (
             best_non_house_label in ANIMAL_LABELS
-            and max_non_house_conf >= 0.18
-            and (max_non_house_area >= 0.15 or max_house_area < 0.25)
-        )
+            and max_non_house_conf >= 0.30
+            and max_non_house_conf > (max_house_conf + 0.05)
+            and (max_animal_area >= 0.20 or max_house_conf < 0.15)
+        ) and not strong_house_present
 
         is_dominant_vehicle = (
             best_non_house_label in VEHICLE_LABELS
-            and (max_non_house_area >= 0.25 or (max_non_house_conf >= 0.25 and max_non_house_area >= 0.18))
-            and (max_non_house_area > max_house_area or max_house_conf < 0.25)
-        )
+            and max_vehicle_area >= 0.25
+            and (max_vehicle_area > effective_house_area or effective_house_area < 0.20)
+        ) and not strong_house_present
 
         is_graphic_doc = (
             best_non_house_label in DOC_GRAPHIC_LABELS
-            and (max_non_house_conf >= 0.14 or max_non_house_area >= 0.14)
-            and max_house_area < 0.25
-        )
+            and (max_non_house_conf >= 0.22 or best_non_house_area >= 0.20)
+            and effective_house_area < 0.25
+        ) and not strong_house_present
 
         is_indoor_furniture = (
             best_non_house_label in INDOOR_LABELS
-            and max_non_house_conf >= 0.18
-            and (max_non_house_area >= 0.18 or max_house_conf < 0.20)
-        )
+            and max_non_house_conf >= 0.24
+            and (max_indoor_area >= 0.25 or max_house_conf < 0.15)
+        ) and not strong_house_present
 
         is_pure_nature = (
             best_non_house_label in NATURE_LABELS
-            and max_non_house_conf >= 0.20
-            and max_house_area < 0.15
+            and max_non_house_conf >= 0.25
+            and effective_house_area < 0.15
             and max_house_conf < 0.18
         )
 
@@ -414,13 +429,16 @@ def predict_yolo_world(image_path):
                 reject_reason = f"Bangunan fisik rumah tidak terdeteksi pada citra foto (terdeteksi objek: {best_non_house_label}). Mohon unggah foto fisik bangunan rumah warga."
             else:
                 reject_reason = "Objek fisik bangunan rumah warga tidak terdeteksi pada citra foto. Mohon unggah foto fisik tampak bangunan rumah warga dengan pencahayaan cukup."
-        elif max_non_house_conf >= 0.20 and max_house_conf < 0.25 and max_non_house_conf > max_house_conf:
+        elif max_non_house_conf >= 0.28 and max_house_conf < 0.22 and effective_house_area < 0.35 and max_non_house_conf > (max_house_conf + 0.05):
             is_house_detected = False
             reject_reason = f"Objek utama pada foto terdeteksi sebagai {best_non_house_label} (bukan bangunan rumah warga). Mohon unggah foto fisik tampak luar bangunan rumah warga."
-        elif max_house_conf < 0.15 and max_house_area < 0.15 and max_non_house_conf >= 0.15:
+        elif max_house_area < 0.30 and max_non_house_conf > max_house_conf and max_non_house_area > max_house_area:
+            is_house_detected = False
+            reject_reason = f"Objek utama pada foto bukan bangunan rumah warga (terdeteksi dominan: {best_non_house_label}). Mohon unggah foto fisik tampak bangunan rumah warga secara jelas."
+        elif max_house_conf < 0.14 and effective_house_area < 0.14 and max_non_house_conf >= 0.20:
             is_house_detected = False
             reject_reason = f"Objek utama pada foto bukan bangunan rumah warga (terdeteksi: {best_non_house_label}). Mohon pastikan foto menampilkan tampak luar bangunan rumah warga secara jelas."
-        elif max_house_conf < 0.12 and max_house_area < 0.10:
+        elif max_house_conf < 0.12 and effective_house_area < 0.10:
             is_house_detected = False
             reject_reason = "Bangunan rumah tidak terdeteksi secara meyakinkan pada citra foto. Mohon unggah foto fisik tampak bangunan rumah dari jarak yang memadai."
 
@@ -628,20 +646,49 @@ def analyze_single_image(image_path, vision_mode="auto"):
     contrast, homogeneity = compute_glcm_contrast_homogeneity(gray_quantized)
 
     # 4b. Verifikasi Visual AI:
-    # Tahap 1: Verifikasi Ketat Objek dengan YOLOv8s-worldv2 (Deteksi apakah objek benar-benar rumah/bangunan fisik)
+    # Jalankan YOLO11n-cls (best.pt lokal Palanro) dan YOLOv8s-worldv2 secara sinkron
+    yolo_pred = None
+    if vision_mode != "yolov8s-worldv2":
+        yolo_pred = predict_yolo_cls(image_path)
+
     world_pred = predict_yolo_world(image_path)
+
+    # Cek apakah model lokal best.pt meyakini ini adalah foto rumah warga Palanro (desil_1..desil_4)
+    cls_is_strong_house = False
+    if yolo_pred is not None:
+        probs = yolo_pred.get("probs", {})
+        top_cls = yolo_pred.get("top_class", "")
+        top_conf = yolo_pred.get("confidence", 0.0)
+        bukan_prob = probs.get("bukan_rumah", 0.0)
+        if top_cls in ("desil_1", "desil_2", "desil_3", "desil_4") and top_conf >= 0.55 and bukan_prob < 0.30:
+            cls_is_strong_house = True
+
+    # Tahap 1: Verifikasi Objek dengan YOLOv8s-worldv2
+    # Jika best.pt lokal sangat yakin foto ini adalah rumah dan struktur garis bangunan ada,
+    # jangan biarkan deteksi zero-shot berkeyakinan rendah (misal salah kira atap/halaman sebagai bird) menolak foto rumah.
     if world_pred is not None and not world_pred.get("is_house", False):
-        reject_msg = world_pred.get("reject_reason") or "Foto yang Anda unggah terdeteksi bukan foto fisik bangunan rumah warga. Mohon unggah foto fisik bangunan rumah yang tampak jelas."
-        return {
-            "success": True,
-            "is_house": False,
-            "validation_message": reject_msg,
-            "vision_engine": "Verifikasi Citra Hunian",
-            "yolo_world": world_pred,
-        }
+        world_non_house_conf = world_pred.get("max_non_house_conf", 0.0)
+        world_house_conf = world_pred.get("max_house_conf", 0.0)
+        world_house_area = world_pred.get("max_house_area", 0.0)
+        allow_override_by_cls = (
+            cls_is_strong_house
+            and total_lines >= 8
+            and world_house_area >= 0.30
+            and (world_non_house_conf < 0.55 or world_house_conf >= 0.12)
+        )
+        if not allow_override_by_cls:
+            reject_msg = world_pred.get("reject_reason") or "Foto yang Anda unggah terdeteksi bukan foto fisik bangunan rumah warga. Mohon unggah foto fisik bangunan rumah yang tampak jelas."
+            return {
+                "success": True,
+                "is_house": False,
+                "validation_message": reject_msg,
+                "vision_engine": "Verifikasi Citra Hunian",
+                "yolo_world": world_pred,
+                "yolo_probs": yolo_pred.get("probs", {}) if yolo_pred else None,
+            }
 
     # Tahap 2: Verifikasi Geometri Bangunan (Harus memiliki garis struktural minimal bangunan)
-    if (total_lines < 10 or bldg_edges < 0.012) and (world_pred is None or world_pred.get("max_house_conf", 0) < 0.30):
+    if (total_lines < 10 or bldg_edges < 0.012) and (world_pred is None or world_pred.get("max_house_conf", 0) < 0.30) and not cls_is_strong_house:
         return {
             "success": True,
             "is_house": False,
@@ -652,7 +699,7 @@ def analyze_single_image(image_path, vision_mode="auto"):
 
     # Tahap 2b: Cek jika didominasi alam/tanaman/langit tanpa adanya struktur dinding
     sky_green_ratio = float(np.count_nonzero(day_sky | green_mask) / total_pix)
-    if sky_green_ratio > 0.82 and (world_pred is None or world_pred.get("max_house_area", 0) < 0.20):
+    if sky_green_ratio > 0.82 and (world_pred is None or world_pred.get("max_house_area", 0) < 0.20) and not cls_is_strong_house:
         return {
             "success": True,
             "is_house": False,
@@ -662,10 +709,6 @@ def analyze_single_image(image_path, vision_mode="auto"):
         }
 
     # Tahap 3: Klasifikasi Kerusakan Bangunan dengan YOLO11n-cls (best.pt) jika sudah dilatih
-    yolo_pred = None
-    if vision_mode != "yolov8s-worldv2":
-        yolo_pred = predict_yolo_cls(image_path)
-
     if yolo_pred is not None:
         probs = yolo_pred.get("probs", {})
         bukan_prob = probs.get("bukan_rumah", 0.0)
@@ -673,8 +716,9 @@ def analyze_single_image(image_path, vision_mode="auto"):
         top_conf = yolo_pred.get("confidence", 0.0)
 
         world_house_conf = world_pred.get("max_house_conf", 0.0) if world_pred else 0.0
-        # Tolak jika model mengklasifikasikan sebagai bukan_rumah
-        if top_cls == "bukan_rumah" and top_conf >= 0.50 and bukan_prob >= 0.40 and world_house_conf < 0.40:
+        world_is_house = bool(world_pred and world_pred.get("is_house", False))
+        # Tolak hanya jika YOLOv8s-worldv2 juga tidak mendeteksi rumah dengan jelas (cegah false positive bukan_rumah dari best.pt)
+        if top_cls == "bukan_rumah" and top_conf >= 0.65 and bukan_prob >= 0.55 and (not world_is_house or world_house_conf < 0.20):
             return {
                 "success": True,
                 "is_house": False,
@@ -691,13 +735,18 @@ def analyze_single_image(image_path, vision_mode="auto"):
     # 4. Desil 3 (Beras CPP / Skor 10): Rusak Ringan / Dinding Semi-Permanen Plesteran Biasa
 
     # Evaluasi deteksi objek YOLO-World
-    any_shack = any(
+    world_dets = world_pred.get("detections", []) if world_pred else []
+    max_concrete_conf = max([d["conf"] for d in world_dets if d["label"] in WORLD_CONCRETE_SPECIFIC_CLASSES], default=0.0)
+    max_shack_conf = max([d["conf"] for d in world_dets if d["label"] in ["shack", "hovel", "bamboo hut", "wooden shack", "dilapidated wooden shack"]], default=0.0)
+    max_wooden_conf = max([d["conf"] for d in world_dets if d["label"] in WORLD_WOODEN_HOUSE_CLASSES], default=0.0)
+
+    any_shack = (max_concrete_conf <= max_shack_conf + 0.10) and any(
         d["label"] in ["shack", "hovel", "bamboo hut", "wooden shack", "dilapidated wooden shack"] and d["conf"] >= 0.18 and d["area_ratio"] >= 0.20
-        for d in (world_pred.get("detections", []) if world_pred else [])
+        for d in world_dets
     )
-    any_wooden = any(
+    any_wooden = (max_concrete_conf <= max_wooden_conf + 0.10) and any(
         d["label"] in WORLD_WOODEN_HOUSE_CLASSES and d["conf"] >= 0.18 and d["area_ratio"] >= 0.20
-        for d in (world_pred.get("detections", []) if world_pred else [])
+        for d in world_dets
     )
 
     has_concrete_yolo = (
@@ -717,12 +766,37 @@ def analyze_single_image(image_path, vision_mode="auto"):
         world_pred.get("max_house_conf", 0) >= 0.12
     )
 
-    # Prioritaskan hasil langsung dari model YOLO11n-cls (best.pt) hasil Training & Labeling jika tersedia
+    # Evaluasi apakah bangunan permanen/mewah berskala besar (garis arsitektur padat, tanpa deteksi gubuk/kayu)
+    yolo_probs_map = yolo_pred.get("probs", {}) if yolo_pred else {}
+    is_grand_building = (
+        world_pred is not None
+        and world_pred.get("best_house_label") in (set(WORLD_CONCRETE_SPECIFIC_CLASSES) | {"building"})
+        and world_pred.get("max_house_conf", 0) >= 0.45
+        and world_pred.get("max_house_area", 0) >= 0.50
+        and max_shack_conf == 0.0
+        and max_wooden_conf == 0.0
+        and total_lines >= 450
+    )
+
+    # Prioritaskan hasil langsung dari model YOLO11n-cls (best.pt) hanya jika konsisten dengan fitur fisik & YOLO-World
     yolo_top_cls = yolo_pred.get("top_class", "") if yolo_pred else ""
     yolo_top_conf = float(yolo_pred.get("confidence", 0.0)) if yolo_pred else 0.0
     yolo_direct_used = False
 
-    if yolo_pred is not None and yolo_top_conf >= 0.45 and yolo_top_cls in [
+    cls_contradicts_concrete = (
+        yolo_top_cls in ["desil_1", "rusak_berat"]
+        and (
+            has_concrete_yolo
+            or is_grand_building
+            or (plaster_r >= 0.22 and homogeneity >= 0.62 and total_lines >= 120 and bamboo_ratio < 0.08 and not has_shack_yolo)
+        )
+    )
+    cls_contradicts_shack = (
+        yolo_top_cls in ["desil_4", "kokoh_permanen"]
+        and (has_shack_yolo or bamboo_ratio >= 0.12)
+    )
+
+    if yolo_pred is not None and yolo_top_conf >= 0.45 and not cls_contradicts_concrete and not cls_contradicts_shack and yolo_top_cls in [
         "desil_1", "rusak_berat",
         "desil_2", "rusak_sedang",
         "desil_3", "rusak_ringan",
@@ -760,9 +834,11 @@ def analyze_single_image(image_path, vision_mode="auto"):
 
         # 1. Ciri fisik Desil 4 (Mandiri / 0 Poin)
         is_desil_4 = not any_shack and not any_wooden and (
+            is_grand_building or
             (has_concrete_yolo and lower_dark_r < 0.18) or
             (plaster_r >= 0.28 and rough_mat_r < 0.48 and lower_dark_r < 0.18) or
             (plaster_r >= 0.22 and rough_mat_r < 0.32 and lower_dark_r < 0.18 and wood_ratio < 0.22) or
+            (plaster_r >= 0.20 and homogeneity >= 0.62 and total_lines >= 120 and rough_mat_r < 0.42 and bamboo_ratio < 0.08 and lower_dark_r < 0.50) or
             (upper_plaster_r >= 0.25 and rough_mat_r < 0.30 and lower_dark_r < 0.15) or
             (yolo_cls_says_kokoh and plaster_r >= 0.20 and lower_dark_r < 0.18)
         )

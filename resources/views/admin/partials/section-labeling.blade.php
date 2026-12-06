@@ -570,6 +570,7 @@
             <div class="inline-flex p-1 rounded-2xl bg-slate-100 border border-slate-200/80 flex-wrap gap-1" id="label-filter-tabs">
                 <button type="button" data-filter="all" class="label-tab-btn active px-3 py-1.5 rounded-xl text-xs font-bold bg-blue-600 text-white cursor-pointer shadow-xs transition-all">Semua</button>
                 <button type="button" data-filter="unlabeled" class="label-tab-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-transparent text-slate-600 hover:text-slate-900 cursor-pointer transition-all">Unlabeled</button>
+                <button type="button" data-filter="needs_review" class="label-tab-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-transparent text-amber-700 hover:text-amber-900 cursor-pointer transition-all">Perlu Review</button>
                 <button type="button" data-filter="desil_1" class="label-tab-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-transparent text-slate-600 hover:text-rose-700 cursor-pointer transition-all">Desil 1</button>
                 <button type="button" data-filter="desil_2" class="label-tab-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-transparent text-slate-600 hover:text-orange-700 cursor-pointer transition-all">Desil 2</button>
                 <button type="button" data-filter="desil_3" class="label-tab-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-transparent text-slate-600 hover:text-blue-700 cursor-pointer transition-all">Desil 3</button>

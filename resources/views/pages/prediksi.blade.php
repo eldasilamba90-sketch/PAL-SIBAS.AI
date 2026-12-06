@@ -253,7 +253,7 @@
                     <div class="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
                         <div>
                             <label for="p-nama" class="block text-xs font-bold text-slate-700">Nama Lengkap Kepala Keluarga <span class="text-rose-500">*</span></label>
-                            <input type="text" id="p-nama" value="{{ old('nama_warga', $userProfile['nama'] ?? '') }}" placeholder="Masukkan Nama Lengkap Kepala Keluarga" 
+                            <input type="text" id="p-nama" value="{{ old('nama_warga', (($userProfile['role'] ?? '') === 'admin') ? '' : ($userProfile['nama'] ?? '')) }}" placeholder="Masukkan Nama Lengkap Kepala Keluarga" 
                                    class="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-xs text-slate-900 font-semibold placeholder-slate-400 focus:border-blue-600 focus:bg-white focus:outline-none focus:ring-1 focus:ring-blue-500/30 transition-all">
                         </div>
 
@@ -337,11 +337,11 @@
                                 </span>
                                 <div>
                                     <h3 class="text-xs sm:text-sm font-bold text-slate-900">Unggah Foto Fisik Hunian (Multi-Foto 1-4 Sisi Rumah)</h3>
-                                    <p class="text-[11px] text-slate-500">Upload 1 s.d. 4 foto sisi rumah (Depan, Samping Kiri, Samping Kanan, Belakang) untuk mengisi 4 indikator otomatis</p>
+                                    <p class="text-[11px] text-slate-500">Upload 1 s.d. 12 foto sisi rumah (maks. 3 foto per sisi: Depan, Samping Kiri, Samping Kanan, Belakang) untuk mengisi 4 indikator otomatis</p>
                                 </div>
                             </div>
                             <span class="hidden sm:inline-flex rounded-md bg-emerald-100 text-emerald-800 border border-emerald-200 px-2.5 py-0.5 text-[10px] font-bold items-center">
-                                Multi-Foto 1-4 Sisi
+                                Multi-Foto (Maks. 3/Sisi • 12 Foto)
                             </span>
                         </div>
 
@@ -372,7 +372,7 @@
                                     </svg>
                                 </div>
                                 <span class="text-xs font-bold text-slate-800">Klik atau Tarik Foto-Foto Rumah ke Sini</span>
-                                <span class="text-[10px] text-slate-500 mt-0.5">Bisa pilih lebih dari 1 foto sekaligus (Tampak Depan, Samping Kiri/Kanan, Belakang) — Format JPG, PNG, WEBP</span>
+                                <span class="text-[10px] text-slate-500 mt-0.5">Bisa pilih hingga 12 foto sekaligus (masing-masing maks. 3 foto: Depan, Samping Kiri, Samping Kanan, Belakang) — Format JPG, PNG, WEBP</span>
 
                                 <div class="mt-3 flex flex-wrap items-center justify-center gap-2">
                                     <span class="inline-flex items-center gap-1.5 rounded-xl border border-blue-200 bg-blue-50 px-3 py-1.5 text-[11px] font-bold text-blue-900">
@@ -423,9 +423,9 @@
                                 <svg class="h-4 w-4 text-blue-800 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                                 </svg>
-                                <span>Status Otomatisasi: <b class="text-blue-900">Semua 4 Indikator Fisik Hunian</b> terisi otomatis dari foto.</span>
+                                <span id="p-tahap2-auto-status-text">Status Otomatisasi: <b class="text-blue-900">Indikator Fisik Hunian</b> terisi otomatis sesuai posisi foto yang dipilih.</span>
                             </div>
-                            <span class="font-bold text-emerald-900 bg-emerald-100/90 border border-emerald-300 px-2 py-0.5 rounded-md text-[10px]">
+                            <span id="p-tahap2-auto-status-badge" class="font-bold text-emerald-900 bg-emerald-100/90 border border-emerald-300 px-2 py-0.5 rounded-md text-[10px]">
                                 4 Indikator Otomatis
                             </span>
                         </div>
@@ -690,7 +690,7 @@
                             <svg id="btn-p-simpan-icon" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4" />
                             </svg>
-                            <span id="btn-p-simpan-text">Simpan Prediksi ke Database</span>
+                            <span id="btn-p-simpan-text">Simpan Prediksi</span>
                         </button>
 
                         <button type="button" id="btn-p-cetak" 
@@ -698,7 +698,7 @@
                             <svg class="h-4 w-4 text-slate-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                             </svg>
-                            <span>Unduh Berita Acara (PDF)</span>
+                            <span>Unduh PDF</span>
                         </button>
                     </div>
 
@@ -1226,6 +1226,12 @@ document.addEventListener('DOMContentLoaded', () => {
     const ruangTamuSelect = document.getElementById('p-ruang-tamu');
     const listrikSelect = document.getElementById('p-listrik');
 
+    [dindingSelect, lantaiSelect, ruangTamuSelect, listrikSelect].forEach(sel => {
+        if (sel) {
+            sel.addEventListener('change', () => calculateLinearRegression());
+        }
+    });
+
     // Display Elements
     const scoreNumber = document.getElementById('p-score-number');
     const scoreLabel = document.getElementById('p-score-label');
@@ -1335,19 +1341,21 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
 
-        const x1 = parseFloat(v1) || 0;
-        const x2 = parseFloat(v2) || 0;
-        const x3 = parseFloat(v3) || 0;
-        const x4 = parseFloat(v4) || 0;
+        const filledSides = [v1, v2, v3, v4].filter(v => v !== '').length;
+        const x1 = v1 !== '' ? (parseFloat(v1) || 0) : 0;
+        const x2 = v2 !== '' ? (parseFloat(v2) || 0) : 0;
+        const x3 = v3 !== '' ? (parseFloat(v3) || 0) : 0;
+        const x4 = v4 !== '' ? (parseFloat(v4) || 0) : 0;
 
-        // Perkalian bobot koefisien OLS
-        const part1 = b1 * x1;
-        const part2 = b2 * x2;
-        const part3 = b3 * x3;
-        const part4 = b4 * x4;
+        // Perkalian bobot koefisien OLS pada sisi yang sudah dinilai
+        const part1 = v1 !== '' ? (b1 * x1) : 0;
+        const part2 = v2 !== '' ? (b2 * x2) : 0;
+        const part3 = v3 !== '' ? (b3 * x3) : 0;
+        const part4 = v4 !== '' ? (b4 * x4) : 0;
 
         const totalLinearSum = part1 + part2 + part3 + part4;
-        const rawY = b0 + totalLinearSum;
+        const scaledLinearSum = filledSides > 0 ? totalLinearSum * (4 / filledSides) : 0;
+        const rawY = b0 + scaledLinearSum;
         const clampedScore = Math.min(100, Math.max(0, Math.round(rawY * 100) / 100));
         const displayScore = Number.isInteger(clampedScore) ? String(clampedScore) : clampedScore.toFixed(2).replace(/\.?0+$/, '');
 
@@ -1517,6 +1525,10 @@ document.addEventListener('DOMContentLoaded', () => {
             color: colorClass,
             isAssessed: true
         };
+
+        try {
+            sessionStorage.setItem('palsibas_last_eval', JSON.stringify({ v1, v2, v3, v4 }));
+        } catch (e) {}
 
         updatePrintData();
     }
@@ -1718,6 +1730,9 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     function resetFotoPreview(keepWarning = false) {
+        if (!keepWarning) {
+            try { sessionStorage.removeItem('palsibas_last_eval'); } catch (e) {}
+        }
         currentFotoFile = null;
         currentUploadedFiles = [];
         currentFileSides = [];
@@ -1820,7 +1835,20 @@ document.addEventListener('DOMContentLoaded', () => {
             sideSelect.addEventListener('click', (ev) => ev.stopPropagation());
             sideSelect.addEventListener('change', (ev) => {
                 ev.stopPropagation();
-                currentFileSides[idx] = ev.target.value;
+                const targetSide = ev.target.value;
+                const sameSideCount = currentFileSides.filter((s, i) => i !== idx && s === targetSide).length;
+                if (sameSideCount >= 3) {
+                    if (window.triggerToast) {
+                        triggerToast(`Maksimal 3 foto untuk sisi ${sideLabels[targetSide] || targetSide}.`, 'warning');
+                    }
+                    ev.target.value = currentFileSides[idx];
+                    return;
+                }
+                currentFileSides[idx] = targetSide;
+                const posisiSelect = document.getElementById('p-tahap2-posisi-foto');
+                if (posisiSelect && currentUploadedFiles.length === 1) {
+                    posisiSelect.value = targetSide;
+                }
                 applyIndicatorsByAssignedSides();
             });
 
@@ -1873,22 +1901,64 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    function detectSideFromFilename(fileName, fallbackIdx) {
+    function countSideAssignments(side, excludeIndex = -1) {
+        return currentFileSides.filter((s, i) => i !== excludeIndex && s === side).length;
+    }
+
+    function detectSideFromFilename(fileName, fallbackIdx, ignoreDropdown = false) {
+        const order = ['depan', 'samping_kiri', 'samping_kanan', 'belakang'];
         const posisiSelect = document.getElementById('p-tahap2-posisi-foto');
         const selectedPosisi = posisiSelect ? posisiSelect.value : 'auto';
-        if (selectedPosisi && selectedPosisi !== 'auto') {
-            return selectedPosisi;
+        if (!ignoreDropdown && selectedPosisi && selectedPosisi !== 'auto') {
+            if (countSideAssignments(selectedPosisi) < 3) {
+                return selectedPosisi;
+            }
         }
         const n = (fileName || '').toLowerCase();
-        if (n.includes('samping_kiri') || n.includes('samping kiri') || n.includes('kiri') || n.includes('left')) return 'samping_kiri';
-        if (n.includes('samping_kanan') || n.includes('samping kanan') || n.includes('kanan') || n.includes('right')) return 'samping_kanan';
-        if (n.includes('belakang') || n.includes('back') || n.includes('rear')) return 'belakang';
-        if (n.includes('depan') || n.includes('front')) return 'depan';
-        const order = ['depan', 'samping_kiri', 'samping_kanan', 'belakang'];
-        for (const s of order) {
-            if (!currentFileSides.includes(s)) return s;
+        let keywordSide = null;
+        if (n.includes('samping_kiri') || n.includes('samping kiri') || n.includes('smp_kiri') || n.includes('kiri') || n.includes('left')) keywordSide = 'samping_kiri';
+        else if (n.includes('samping_kanan') || n.includes('samping kanan') || n.includes('smp_kanan') || n.includes('kanan') || n.includes('right')) keywordSide = 'samping_kanan';
+        else if (n.includes('belakang') || n.includes('blkg') || n.includes('blkng') || n.includes('back') || n.includes('rear')) keywordSide = 'belakang';
+        else if (n.includes('depan') || n.includes('dpn') || n.includes('front')) keywordSide = 'depan';
+
+        if (keywordSide && countSideAssignments(keywordSide) < 3) {
+            return keywordSide;
         }
-        return order[fallbackIdx] || 'depan';
+        // Pilih sisi yang jumlah fotonya paling sedikit (maks 3 per sisi)
+        let bestSide = order[fallbackIdx % 4] || 'depan';
+        let minCount = Infinity;
+        for (const s of order) {
+            const c = countSideAssignments(s);
+            if (c < 3 && c < minCount) {
+                minCount = c;
+                bestSide = s;
+            }
+        }
+        return bestSide;
+    }
+
+    const posisiFotoSelect = document.getElementById('p-tahap2-posisi-foto');
+    if (posisiFotoSelect) {
+        posisiFotoSelect.addEventListener('change', (ev) => {
+            const val = ev.target.value;
+            if (currentUploadedFiles.length === 0) return;
+
+            if (val === 'auto') {
+                currentFileSides = [];
+                currentUploadedFiles.forEach((f, idx) => {
+                    currentFileSides[idx] = detectSideFromFilename(f.name, idx, true);
+                });
+            } else if (currentUploadedFiles.length === 1) {
+                currentFileSides[0] = val;
+            } else {
+                currentFileSides[currentUploadedFiles.length - 1] = val;
+            }
+
+            renderThumbnails();
+            if (lastIndividualResults.length > 0) {
+                applyIndicatorsByAssignedSides();
+            }
+        });
     }
 
     function applyIndicatorsByAssignedSides() {
@@ -1930,29 +2000,59 @@ document.addEventListener('DOMContentLoaded', () => {
             belakang: { sel: listrikSelect, tag: tagAiListrik, scan: scanResListrik },
         };
 
-        let filledCount = 0;
+        const groupedScores = {
+            depan: [],
+            samping_kiri: [],
+            samping_kanan: [],
+            belakang: []
+        };
+
         currentUploadedFiles.forEach((file, idx) => {
             const side = currentFileSides[idx] || 'depan';
             const res = lastIndividualResults[idx] || lastIndividualResults[0];
-            const target = sideTargets[side];
-            if (!res || !target) return;
+            if (!res || !groupedScores[side]) return;
+            groupedScores[side].push({
+                skor: parseFloat(res.damage_score ?? 0),
+                cat: res.damage_cat || formatDesilOnly(res.damage_score ?? 0)
+            });
+        });
 
-            const skor = res.damage_score ?? 0;
-            const cat = res.damage_cat || formatDesilOnly(skor);
-            setSelectClosestValue(target.sel, skor);
+        let filledCount = 0;
+        Object.entries(groupedScores).forEach(([side, items]) => {
+            const target = sideTargets[side];
+            if (!target || items.length === 0) return;
+
+            const avgSkor = items.reduce((sum, it) => sum + it.skor, 0) / items.length;
+            const desilLabel = formatDesilOnly(avgSkor);
+            const cat = items.length === 1 ? items[0].cat : desilLabel;
+
+            setSelectClosestValue(target.sel, avgSkor);
             if (target.tag) {
                 target.tag.classList.remove('hidden');
                 target.tag.classList.add('inline-flex');
-                target.tag.textContent = 'Terpilih: ' + formatDesilOnly(skor);
+                target.tag.textContent = `Terpilih: ${desilLabel} (${items.length} Foto)`;
             }
             if (target.scan) {
-                target.scan.textContent = `${cat} (${skor} Poin)`;
+                const displaySkor = Number.isInteger(avgSkor) ? avgSkor : avgSkor.toFixed(1);
+                target.scan.textContent = items.length > 1
+                    ? `${cat} (Rata-rata ${displaySkor} Poin • ${items.length} Foto)`
+                    : `${cat} (${displaySkor} Poin)`;
             }
             filledCount++;
         });
 
         if (pScanStatusText) {
-            pScanStatusText.textContent = `${currentUploadedFiles.length} Foto Sisi Terverifikasi — ${filledCount} Indikator Terisi`;
+            pScanStatusText.textContent = `${currentUploadedFiles.length} Foto Terverifikasi — ${filledCount} Sisi Terisi`;
+        }
+        const autoStatusText = document.getElementById('p-tahap2-auto-status-text');
+        const autoStatusBadge = document.getElementById('p-tahap2-auto-status-badge');
+        if (autoStatusText) {
+            autoStatusText.innerHTML = filledCount > 0
+                ? `Status Otomatisasi: <b class="text-blue-900">${filledCount} dari 4 Indikator Fisik Hunian</b> terisi otomatis sesuai posisi foto.`
+                : `Status Otomatisasi: <b class="text-blue-900">Indikator Fisik Hunian</b> terisi otomatis sesuai posisi foto yang dipilih.`;
+        }
+        if (autoStatusBadge) {
+            autoStatusBadge.textContent = `${filledCount} Indikator Terisi`;
         }
         calculateLinearRegression();
     }
@@ -2080,7 +2180,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 const isDiff = data.different_house_detected;
                 const failMsg = data.validation_message || data.message || data.error || (isDiff 
-                    ? 'Terdeteksi foto dari rumah yang berbeda! Mohon hanya unggah 1–4 foto sisi (depan, samping, belakang) dari SATU objek rumah yang sama.' 
+                    ? 'Terdeteksi foto dari rumah yang berbeda! Mohon hanya unggah foto sisi (maks. 3 foto per sisi, total 12 foto) dari SATU objek rumah yang sama.' 
                     : 'Peringatan: Berkas yang dimasukkan bukan foto fisik rumah! Mohon hanya unggah foto fisik bangunan rumah warga.');
                 
                 const boxTahap2 = document.getElementById('p-tahap2-upload-box');
@@ -2203,19 +2303,20 @@ document.addEventListener('DOMContentLoaded', () => {
 
         if (validImages.length === 0) return;
 
+        const startIdx = currentUploadedFiles.length;
         currentUploadedFiles = currentUploadedFiles.concat(validImages);
         validImages.forEach((vf, offset) => {
-            const idx = currentUploadedFiles.length - validImages.length + offset;
-            if (idx < 4) {
+            const idx = startIdx + offset;
+            if (idx < 12) {
                 currentFileSides[idx] = detectSideFromFilename(vf.name, idx);
             }
         });
 
-        // Batasi maksimal 4 foto sisi rumah (Depan, Samping Kiri, Samping Kanan, Belakang)
-        if (currentUploadedFiles.length > 4) {
-            currentUploadedFiles = currentUploadedFiles.slice(0, 4);
-            currentFileSides = currentFileSides.slice(0, 4);
-            if (window.triggerToast) { triggerToast('Maksimal 4 foto sisi rumah (Depan, Samping Kiri, Samping Kanan, Belakang).', 'info'); }
+        // Batasi maksimal 12 foto rumah (maks. 3 foto per sisi: Depan, Samping Kiri, Samping Kanan, Belakang)
+        if (currentUploadedFiles.length > 12) {
+            currentUploadedFiles = currentUploadedFiles.slice(0, 12);
+            currentFileSides = currentFileSides.slice(0, 12);
+            if (window.triggerToast) { triggerToast('Maksimal 12 foto rumah (masing-masing 3 foto untuk Depan, Samping Kiri, Samping Kanan, dan Belakang).', 'info'); }
         }
 
         renderThumbnails();
@@ -2377,7 +2478,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const btnReset = document.getElementById('btn-p-preset-reset');
     if (btnReset) {
         btnReset.addEventListener('click', () => {
-            const defaultNama = @json($userProfile['nama'] ?? '');
+            try { sessionStorage.removeItem('palsibas_last_eval'); } catch (e) {}
+            const defaultNama = @json((($userProfile['role'] ?? '') === 'admin') ? '' : ($userProfile['nama'] ?? ''));
             const defaultNik = @json($userProfile['nik'] ?? '');
             const defaultNokk = @json($userProfile['no_kk'] ?? '');
             const defaultLingk = @json($userProfile['lingkungan'] ?? 'RW 01');
@@ -2561,8 +2663,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
             y += 7;
             doc.setFontSize(9.5);
+            const assessedCount = [dindingSelect, lantaiSelect, ruangTamuSelect, listrikSelect].filter(s => s && s.value !== '').length;
+            const sidesNote = assessedCount > 0 && assessedCount < 4
+                ? ` Catatan: Penilaian dihitung secara proporsional ke skala 0-100 berdasarkan ${assessedCount} dari 4 sisi rumah yang diunggah.`
+                : '';
             const introLines = doc.splitTextToSize(
-                `Pada hari ini, ${tglStr}, telah dilakukan asesmen lapangan dan komputasi kelayakan bantuan sosial hunian di wilayah Kelurahan Palanro, Kecamatan Mallusetasi, Kabupaten Barru dengan rincian data sebagai berikut:`,
+                `Pada hari ini, ${tglStr}, telah dilakukan asesmen lapangan dan komputasi kelayakan bantuan sosial hunian di wilayah Kelurahan Palanro, Kecamatan Mallusetasi, Kabupaten Barru dengan rincian data sebagai berikut:${sidesNote}`,
                 contentW
             );
             doc.text(introLines, marginL, y);
@@ -2771,6 +2877,9 @@ document.addEventListener('DOMContentLoaded', () => {
             formData.append('rw', document.getElementById('p-rw') ? document.getElementById('p-rw').value : '01');
             formData.append('jumlah_jiwa', jiwaInput ? parseInt(jiwaInput.value) || 4 : 4);
             formData.append('catatan', catatanInput && catatanInput.value.trim() ? catatanInput.value.trim() : 'Asesmen AI Prediksi Bansos Palanro');
+            const assessedSides = [dindingSelect, lantaiSelect, ruangTamuSelect, listrikSelect]
+                .filter(sel => sel && sel.value !== '').length;
+            formData.append('assessed_sides', assessedSides > 0 ? assessedSides : 4);
             formData.append('x1_dinding', parseFloat(dindingSelect.value) || 0);
             formData.append('x2_lantai', parseFloat(lantaiSelect.value) || 0);
             formData.append('x3_ruang_tamu', parseFloat(ruangTamuSelect.value) || 0);
@@ -2797,7 +2906,7 @@ document.addEventListener('DOMContentLoaded', () => {
             btnSimpan.disabled = true;
             if (btnSimpanIcon) btnSimpanIcon.classList.add('hidden');
             if (btnSimpanSpinner) btnSimpanSpinner.classList.remove('hidden');
-            if (btnSimpanText) btnSimpanText.textContent = 'Menyimpan ke Database...';
+            if (btnSimpanText) btnSimpanText.textContent = 'Menyimpan...';
 
             try {
                 const response = await fetch("{{ route('prediksi.simpan') }}", {
@@ -2834,8 +2943,8 @@ document.addEventListener('DOMContentLoaded', () => {
                     }
 
                     showNotification(
-                        "Tersimpan ke Database!", 
-                        `Prediksi AI untuk ${result.data.nama_warga} berhasil disimpan ke basis data kelurahan.`
+                        "Tersimpan!", 
+                        `Prediksi AI untuk ${result.data.nama_warga} berhasil disimpan.`
                     );
                 } else {
                     const errorMsg = result.message || 'Gagal menyimpan data ke database.';
@@ -2850,7 +2959,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 btnSimpan.disabled = false;
                 if (btnSimpanIcon) btnSimpanIcon.classList.remove('hidden');
                 if (btnSimpanSpinner) btnSimpanSpinner.classList.add('hidden');
-                if (btnSimpanText) btnSimpanText.textContent = 'Simpan Prediksi ke Database';
+                if (btnSimpanText) btnSimpanText.textContent = 'Simpan Prediksi';
             }
         });
     }
@@ -2979,6 +3088,21 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     window.addEventListener('beforeunload', stopCameraStream);
+
+    // Pulihkan evaluasi terakhir dari sessionStorage jika halaman direfresh sebelum/sesudah pengisian
+    try {
+        const savedEvalRaw = sessionStorage.getItem('palsibas_last_eval');
+        if (savedEvalRaw) {
+            const savedEval = JSON.parse(savedEvalRaw);
+            const hasDbPreselect = [dindingSelect, lantaiSelect, ruangTamuSelect, listrikSelect].some(s => s && s.value !== '');
+            if (!hasDbPreselect && savedEval) {
+                if (dindingSelect && savedEval.v1 !== undefined && savedEval.v1 !== '') dindingSelect.value = savedEval.v1;
+                if (lantaiSelect && savedEval.v2 !== undefined && savedEval.v2 !== '') lantaiSelect.value = savedEval.v2;
+                if (ruangTamuSelect && savedEval.v3 !== undefined && savedEval.v3 !== '') ruangTamuSelect.value = savedEval.v3;
+                if (listrikSelect && savedEval.v4 !== undefined && savedEval.v4 !== '') listrikSelect.value = savedEval.v4;
+            }
+        }
+    } catch (e) {}
 
     // Inisialisasi awal saat halaman dibuka
     calculateLinearRegression();

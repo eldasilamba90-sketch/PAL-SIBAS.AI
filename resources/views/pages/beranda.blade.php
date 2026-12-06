@@ -864,7 +864,7 @@
                         <!-- Header Badges -->
                         <div class="flex items-center justify-between gap-2 pt-1 mb-4">
                             <span class="inline-flex items-center rounded-full bg-rose-600 px-3 py-1 text-[11px] font-bold text-white shadow-xs">
-                                Desil 1 (Skor &ge; 75)
+                                Desil 1
                             </span>
                             <span class="inline-flex items-center rounded-lg bg-slate-100 border border-slate-200 px-2.5 py-1 text-[11px] font-bold text-slate-700">
                                 Kemensos RI
@@ -906,7 +906,7 @@
                         <!-- Header Badges -->
                         <div class="flex items-center justify-between gap-2 pt-1 mb-4">
                             <span class="inline-flex items-center rounded-full bg-amber-600 px-3 py-1 text-[11px] font-bold text-white shadow-xs">
-                                Desil 2 (Skor 50 &ndash; 74)
+                                Desil 2
                             </span>
                             <span class="inline-flex items-center rounded-lg bg-slate-100 border border-slate-200 px-2.5 py-1 text-[11px] font-bold text-slate-700">
                                 Kemensos RI
@@ -948,7 +948,7 @@
                         <!-- Header Badges -->
                         <div class="flex items-center justify-between gap-2 pt-1 mb-4">
                             <span class="inline-flex items-center rounded-full bg-blue-900 px-3 py-1 text-[11px] font-bold text-white shadow-xs">
-                                Desil 3 (Skor 25 &ndash; 49)
+                                Desil 3
                             </span>
                             <span class="inline-flex items-center rounded-lg bg-slate-100 border border-slate-200 px-2.5 py-1 text-[11px] font-bold text-slate-700">
                                 Bapanas / Bulog
@@ -990,7 +990,7 @@
                         <!-- Header Badges -->
                         <div class="flex items-center justify-between gap-2 pt-1 mb-4">
                             <span class="inline-flex items-center rounded-full bg-emerald-600 px-3 py-1 text-[11px] font-bold text-white shadow-xs">
-                                Desil 4 (Skor 0 &ndash; 24)
+                                Desil 4
                             </span>
                             <span class="inline-flex items-center rounded-lg bg-slate-100 border border-slate-200 px-2.5 py-1 text-[11px] font-bold text-slate-700">
                                 Non-Bansos
