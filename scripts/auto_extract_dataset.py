@@ -1,3 +1,4 @@
+import argparse
 import json
 import os
 import sys
@@ -15,7 +16,7 @@ sys.path.insert(0, str(PROJECT_ROOT / "scripts"))
 from auto_label_batch import classify_single_for_labeling  # noqa: E402
 
 
-def auto_extract_all():
+def auto_extract_all(offset: int = 0, limit: int = 0):
     base_dir = PROJECT_ROOT / "storage" / "app" / "labeled_dataset"
     images_dir = base_dir / "images"
     json_path = base_dir / "annotations.json"
@@ -32,18 +33,22 @@ def auto_extract_all():
         except Exception:
             annotations = {}
 
-    image_files = [
+    image_files = sorted([
         f for f in os.listdir(images_dir)
         if f.lower().endswith(('.jpg', '.jpeg', '.png', '.webp', '.bmp'))
-    ]
+    ])
 
     total = len(image_files)
     if total == 0:
-        print(json.dumps({"success": True, "count": 0, "message": "Tidak ada foto di dataset untuk diekstraksi."}))
+        print(json.dumps({"success": True, "count": 0, "total": 0, "has_more": False, "message": "Tidak ada foto di dataset untuk diekstraksi."}))
         return
+
+    batch_files = image_files[offset:offset + limit] if limit > 0 else image_files[offset:]
 
     stats = {
         "total": total,
+        "offset": offset,
+        "batch_size": len(batch_files),
         "processed": 0,
         "roboflow_used": 0,
         "desil_1": 0,
@@ -55,7 +60,7 @@ def auto_extract_all():
     }
 
     t0 = time.time()
-    for filename in image_files:
+    for filename in batch_files:
         img_path = images_dir / filename
         try:
             res = classify_single_for_labeling(img_path)
@@ -88,11 +93,15 @@ def auto_extract_all():
     with open(json_path, "w", encoding="utf-8") as f:
         json.dump(annotations, f, indent=2, ensure_ascii=False)
 
+    next_offset = offset + len(batch_files)
+    has_more = next_offset < total
     duration = round(time.time() - t0, 2)
+    stats["next_offset"] = next_offset
+    stats["has_more"] = has_more
     stats["duration_seconds"] = duration
     stats["success"] = True
     stats["message"] = (
-        f"Berhasil auto-label {stats['processed']} foto via Roboflow API & Vision Engine "
+        f"Berhasil auto-label {next_offset}/{total} foto via Roboflow API & Vision Engine "
         f"({stats['roboflow_used']} diproses Roboflow rfdetr-base, {duration} detik)."
     )
 
@@ -100,4 +109,8 @@ def auto_extract_all():
 
 
 if __name__ == "__main__":
-    auto_extract_all()
+    parser = argparse.ArgumentParser(description="Auto-extract & auto-label batch")
+    parser.add_argument("--offset", type=int, default=0)
+    parser.add_argument("--limit", type=int, default=0)
+    args = parser.parse_args()
+    auto_extract_all(offset=max(0, args.offset), limit=max(0, args.limit))

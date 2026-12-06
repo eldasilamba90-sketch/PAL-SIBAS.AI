@@ -594,8 +594,10 @@ class LabelingController extends Controller
                 $pythonPath = 'python3';
             }
         }
+        $offset = max(0, (int) $request->input('offset', 0));
+        $limit = max(1, min(25, (int) $request->input('limit', 10)));
         $scriptPath = base_path('scripts/auto_extract_dataset.py');
-        $cmd = '"' . $pythonPath . '" "' . $scriptPath . '" 2>&1';
+        $cmd = '"' . $pythonPath . '" "' . $scriptPath . '" --offset ' . $offset . ' --limit ' . $limit . ' 2>&1';
         $output = shell_exec($cmd);
 
         $jsonStart = strpos($output, '{');

@@ -3864,7 +3864,7 @@
         let labelingItems = [];
         let labelingIndex = 0;
         let labelingActiveFilter = 'all';
-        let labelingGridLimit = 60;
+        let labelingGridLimit = 16;
         const labelingSelected = new Set();
 
         const labelingBadges = {
@@ -4097,7 +4097,7 @@
                 return `
                 <div class="relative group rounded-2xl border border-slate-200/90 bg-white p-2.5 flex flex-col justify-between hover:border-blue-400 hover:shadow-md transition-all duration-200" data-filename="${item.filename}">
                     <div class="relative w-full aspect-square rounded-xl overflow-hidden bg-slate-950 mb-2.5 shadow-2xs">
-                        <img src="${item.url}" alt="${item.filename}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" loading="lazy" />
+                        <img data-src="${item.url}" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="${item.filename}" class="labeling-lazy-img w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
                         
                         <div class="absolute inset-0 bg-gradient-to-t from-slate-950/60 via-transparent to-black/20 pointer-events-none"></div>
 
@@ -4145,6 +4145,25 @@
             }
 
             container.innerHTML = htmlGrid;
+
+            // Muat gambar grid maksimal 3 paralel agar tidak memicu limit koneksi server (503)
+            (function loadLabelingImagesBatched() {
+                const imgs = Array.from(container.querySelectorAll('img.labeling-lazy-img[data-src]'));
+                if (!imgs.length) return;
+                let idx = 0;
+                const concurrency = 3;
+                function next() {
+                    if (idx >= imgs.length) return;
+                    const img = imgs[idx++];
+                    const url = img.getAttribute('data-src');
+                    img.removeAttribute('data-src');
+                    if (!url) { next(); return; }
+                    img.onload = next;
+                    img.onerror = next;
+                    img.src = url;
+                }
+                for (let i = 0; i < Math.min(concurrency, imgs.length); i++) next();
+            })();
 
             // Attach Grid Listeners
             container.querySelectorAll('.grid-select-label').forEach(sel => {
@@ -4774,36 +4793,51 @@
         const btnAutoExtractAll = document.getElementById('btn-auto-extract-all');
         if (btnAutoExtractAll) {
             btnAutoExtractAll.addEventListener('click', async () => {
-                if (!confirm("Jalankan pemindaian fitur citra visual AI untuk mengekstraksi kondisi fisik dan menyinkronkan seluruh foto ke Desil yang sesuai?")) {
+                if (!confirm("Jalankan pemindaian fitur citra visual AI (Roboflow rfdetr-base) untuk seluruh foto di dataset?")) {
                     return;
                 }
 
                 try {
                     btnAutoExtractAll.disabled = true;
-                    btnAutoExtractAll.innerHTML = `<svg class="w-3.5 h-3.5 animate-spin inline mr-1" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path></svg> <span>Memproses...</span>`;
-                    triggerToast('Memulai pemindaian dan ekstraksi fitur citra seluruh foto...', 'info');
+                    triggerToast('Memulai auto-labeling Roboflow API secara bertahap...', 'info');
 
-                    const r = await fetch("{{ route('admin.labeling.auto_extract') }}", {
-                        method: 'POST',
-                        headers: {
-                            'Content-Type': 'application/json',
-                            'Accept': 'application/json',
-                            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '{{ csrf_token() }}'
+                    let offset = 0;
+                    const limit = 10;
+                    let hasMore = true;
+                    let lastRes = null;
+
+                    while (hasMore) {
+                        btnAutoExtractAll.innerHTML = `<svg class="w-3.5 h-3.5 animate-spin inline mr-1" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path></svg> <span>Memproses (${offset}...)</span>`;
+
+                        const r = await fetch("{{ route('admin.labeling.auto_extract') }}", {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'Accept': 'application/json',
+                                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '{{ csrf_token() }}'
+                            },
+                            body: JSON.stringify({ offset, limit })
+                        });
+
+                        const res = await r.json();
+                        if (!r.ok || !res.success) {
+                            throw new Error(res.message || `HTTP ${r.status}`);
                         }
-                    });
-
-                    const res = await r.json();
-                    if (res.success) {
-                        triggerToast(`✓ ${res.message || 'Ekstraksi citra selesai: Seluruh foto berhasil disesuaikan dengan Desil akurat!'}`);
-                        await fetchLabelingData();
-                    } else {
-                        triggerToast(res.message || 'Gagal mengekstraksi citra.', 'error');
+                        lastRes = res;
+                        hasMore = Boolean(res.has_more);
+                        offset = Number(res.next_offset || (offset + limit));
+                        if (res.total) {
+                            btnAutoExtractAll.innerHTML = `<svg class="w-3.5 h-3.5 animate-spin inline mr-1" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path></svg> <span>${Math.min(offset, res.total)} / ${res.total}</span>`;
+                        }
                     }
+
+                    triggerToast(`✓ ${(lastRes && lastRes.message) || 'Auto-labeling Roboflow selesai!'}`);
+                    await fetchLabelingData();
                 } catch (err) {
                     triggerToast('Kesalahan ekstraksi: ' + err.message, 'error');
                 } finally {
                     btnAutoExtractAll.disabled = false;
-                    btnAutoExtractAll.innerHTML = `<svg class="w-3.5 h-3.5 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z" /></svg> <span>Auto-Label AI</span>`;
+                    btnAutoExtractAll.innerHTML = `<svg class="w-3.5 h-3.5 text-purple-600" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z" /></svg> <span>Auto-Label Roboflow</span>`;
                 }
             });
         }
