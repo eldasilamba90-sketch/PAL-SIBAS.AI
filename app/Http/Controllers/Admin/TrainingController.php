@@ -183,6 +183,47 @@ class TrainingController extends Controller
     /**
      * Hapus riwayat sesi training dari database
      */
+    /**
+     * Hapus isi direktori secara rekursif
+     */
+    private function purgeDirectory(string $dir, bool $removeRoot = false): void
+    {
+        if (!is_dir($dir)) return;
+        $it = new \RecursiveIteratorIterator(
+            new \RecursiveDirectoryIterator($dir, \RecursiveDirectoryIterator::SKIP_DOTS),
+            \RecursiveIteratorIterator::CHILD_FIRST
+        );
+        foreach ($it as $f) {
+            if ($f->isDir()) {
+                @rmdir($f->getRealPath());
+            } else {
+                @unlink($f->getRealPath());
+            }
+        }
+        if ($removeRoot) {
+            @rmdir($dir);
+        }
+    }
+
+    /**
+     * Hapus file dataset lokal dari berbagai kemungkinan lokasi penyimpanan
+     */
+    private function deleteStoredDatasetFile(?string $datasetPath): void
+    {
+        if (!$datasetPath) return;
+        if (Storage::disk('public')->exists($datasetPath)) {
+            Storage::disk('public')->delete($datasetPath);
+        }
+        foreach ([storage_path('app/' . ltrim($datasetPath, '/')), public_path(ltrim($datasetPath, '/'))] as $candidate) {
+            if (is_file($candidate)) {
+                @unlink($candidate);
+            }
+        }
+    }
+
+    /**
+     * Hapus riwayat satu sesi training beserta model & file proyek terkait
+     */
     public function destroy($id)
     {
         $training = Training::with('modelAi')->find($id);
@@ -197,17 +238,21 @@ class TrainingController extends Controller
         DB::beginTransaction();
         try {
             $modelId = $training->model_id;
+            $modelName = strtolower((string)($training->modelAi->nama_model ?? ''));
+            $datasetRef = strtolower((string)($training->file_dataset ?? ''));
+            $isVisionTraining = str_contains($modelName, 'yolo')
+                || str_contains($modelName, 'vision')
+                || str_contains($datasetRef, 'yolo');
             $isActive = $training->modelAi && $training->modelAi->status_aktif === 'aktif';
 
-            // Jika ada berkas terunggah lokal, hapus
-            if ($training->file_dataset && Storage::disk('public')->exists($training->file_dataset)) {
-                Storage::disk('public')->delete($training->file_dataset);
-            }
-
+            $this->deleteStoredDatasetFile($training->file_dataset);
             $training->delete();
 
-            // Jika model aktif dihapus, cari model lain untuk diaktifkan
-            if ($isActive && $modelId) {
+            // Hapus record ModelAi jika tidak dipakai sesi training lain
+            if ($modelId && !Training::where('model_id', $modelId)->exists()) {
+                DB::table('prediksi_bansos')->where('model_id', $modelId)->update(['model_id' => null]);
+                ModelAi::where('id_model', $modelId)->delete();
+            } elseif ($isActive && $modelId) {
                 ModelAi::where('id_model', $modelId)->update(['status_aktif' => 'nonaktif']);
                 $nextTraining = Training::with('modelAi')->whereNotNull('model_id')->latest('tgl_training')->first();
                 if ($nextTraining && $nextTraining->modelAi) {
@@ -215,11 +260,29 @@ class TrainingController extends Controller
                 }
             }
 
+            // Jika sesi training Vision dihapus dan tidak ada model Vision lain tersisa, bersihkan bobot YOLO
+            $hasRemainingVision = ModelAi::where('nama_model', 'like', '%yolo%')
+                ->orWhere('nama_model', 'like', '%vision%')
+                ->exists();
+            if ($isVisionTraining && !$hasRemainingVision) {
+                foreach ([
+                    storage_path('app/models/best.pt'),
+                    storage_path('app/models/yolo11n_palanro_best.pt'),
+                    storage_path('app/models/yolo_status.json'),
+                    public_path('weights/best.pt'),
+                    base_path('weights/best.pt'),
+                ] as $file) {
+                    if (is_file($file)) @unlink($file);
+                }
+                $this->purgeDirectory(storage_path('app/yolo_runs'), false);
+                $this->purgeDirectory(base_path('runs'), false);
+            }
+
             DB::commit();
 
             return response()->json([
                 'success' => true,
-                'message' => "Riwayat sesi training #{$id} berhasil dihapus.",
+                'message' => "Riwayat sesi training #{$id} dan berkas terkait berhasil dihapus.",
             ]);
         } catch (\Throwable $e) {
             DB::rollBack();
@@ -231,7 +294,7 @@ class TrainingController extends Controller
     }
 
     /**
-     * Bersihkan semua riwayat training, model AI, dan bobot visual hasil pelatihan
+     * Bersihkan semua riwayat training, model AI, dataset training, dan bobot visual hasil pelatihan
      */
     public function resetAll()
     {
@@ -242,36 +305,19 @@ class TrainingController extends Controller
             ModelAi::truncate();
             DB::statement('SET FOREIGN_KEY_CHECKS=1;');
 
-            // Hapus file bobot visual hasil training jika ada
-            $filesToDelete = [
-                storage_path('app/models/best.pt'),
-                storage_path('app/models/yolo11n_palanro_best.pt'),
-                storage_path('app/models/yolo_status.json'),
-            ];
-
-            foreach ($filesToDelete as $file) {
-                if (file_exists($file)) {
-                    @unlink($file);
-                }
-            }
-
-            // Bersihkan folder yolo_runs
-            $runsDir = storage_path('app/yolo_runs');
-            if (is_dir($runsDir)) {
-                $it = new \RecursiveDirectoryIterator($runsDir, \RecursiveDirectoryIterator::SKIP_DOTS);
-                $files = new \RecursiveIteratorIterator($it, \RecursiveIteratorIterator::CHILD_FIRST);
-                foreach ($files as $f) {
-                    if ($f->isDir()) {
-                        @rmdir($f->getRealPath());
-                    } else {
-                        @unlink($f->getRealPath());
-                    }
-                }
-            }
+            // Bersihkan seluruh file bobot model, status, run training, dan dataset training di proyek
+            $this->purgeDirectory(storage_path('app/models'), false);
+            $this->purgeDirectory(storage_path('app/yolo_runs'), false);
+            $this->purgeDirectory(storage_path('app/yolo_dataset'), false);
+            $this->purgeDirectory(storage_path('app/training_datasets'), false);
+            $this->purgeDirectory(storage_path('app/public/training_datasets'), false);
+            $this->purgeDirectory(base_path('runs'), false);
+            $this->purgeDirectory(base_path('weights'), false);
+            $this->purgeDirectory(public_path('weights'), false);
 
             return response()->json([
                 'success' => true,
-                'message' => 'Semua hasil training, model AI, dan bobot visual best.pt berhasil dibersihkan. Sistem kini menggunakan YOLOv8s-worldv2 sebagai Model 1 (Mata/Vision) dan menunggu pelatihan Model 2 OLS.',
+                'message' => 'Semua hasil training, model AI, dataset training, dan bobot visual (best.pt) di server berhasil dibersihkan total.',
             ]);
         } catch (\Throwable $e) {
             return response()->json([

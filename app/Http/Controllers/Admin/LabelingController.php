@@ -612,6 +612,58 @@ class LabelingController extends Controller
     }
 
     /**
+     * Hapus berkas foto dari Studio Labeling, labeled_dataset, dan yolo_dataset
+     */
+    private function deleteDatasetFileEverywhere(string $filename): void
+    {
+        $cleanName = basename($filename);
+        if ($cleanName === '') return;
+
+        $studioPath = $this->imagesDir . '/' . $cleanName;
+        if (is_file($studioPath)) {
+            @unlink($studioPath);
+        }
+
+        foreach ([storage_path('app/labeled_dataset'), storage_path('app/yolo_dataset')] as $baseDir) {
+            if (!is_dir($baseDir)) continue;
+            $it = new \RecursiveIteratorIterator(
+                new \RecursiveDirectoryIterator($baseDir, \RecursiveDirectoryIterator::SKIP_DOTS)
+            );
+            foreach ($it as $fileInfo) {
+                if ($fileInfo->isFile() && $fileInfo->getFilename() === $cleanName) {
+                    @unlink($fileInfo->getRealPath());
+                }
+            }
+        }
+    }
+
+    /**
+     * Hapus isi direktori secara rekursif
+     */
+    private function purgeDirectoryContents(string $dir, bool $removeRoot = false): int
+    {
+        if (!is_dir($dir)) return 0;
+        $count = 0;
+        $it = new \RecursiveIteratorIterator(
+            new \RecursiveDirectoryIterator($dir, \RecursiveDirectoryIterator::SKIP_DOTS),
+            \RecursiveIteratorIterator::CHILD_FIRST
+        );
+        foreach ($it as $item) {
+            if ($item->isDir()) {
+                @rmdir($item->getRealPath());
+            } else {
+                if (@unlink($item->getRealPath())) {
+                    $count++;
+                }
+            }
+        }
+        if ($removeRoot) {
+            @rmdir($dir);
+        }
+        return $count;
+    }
+
+    /**
      * Hapus foto dari dataset
      */
     public function deleteImage(Request $request)
@@ -621,11 +673,7 @@ class LabelingController extends Controller
         ]);
 
         $filename = basename($request->input('filename'));
-        $filePath = $this->imagesDir . '/' . $filename;
-
-        if (file_exists($filePath)) {
-            @unlink($filePath);
-        }
+        $this->deleteDatasetFileEverywhere($filename);
 
         $annotations = $this->getAnnotations();
         if (isset($annotations[$filename])) {
@@ -635,7 +683,7 @@ class LabelingController extends Controller
 
         return response()->json([
             'success' => true,
-            'message' => "Foto '{$filename}' berhasil dihapus dari dataset.",
+            'message' => "Foto '{$filename}' berhasil dihapus dari dataset dan direktori proyek.",
         ]);
     }
 
@@ -655,10 +703,7 @@ class LabelingController extends Controller
 
         foreach ($filenames as $fn) {
             $cleanName = basename($fn);
-            $filePath = $this->imagesDir . '/' . $cleanName;
-            if (file_exists($filePath)) {
-                @unlink($filePath);
-            }
+            $this->deleteDatasetFileEverywhere($cleanName);
             if (isset($annotations[$cleanName])) {
                 unset($annotations[$cleanName]);
                 $deletedCount++;
@@ -689,24 +734,26 @@ class LabelingController extends Controller
             'success' => true,
             'count' => $deletedCount,
             'stats' => $stats,
-            'message' => "Berhasil menghapus {$deletedCount} foto terpilih dari Studio Labeling.",
+            'message' => "Berhasil menghapus {$deletedCount} foto terpilih dari Studio Labeling & direktori dataset.",
         ]);
     }
 
     /**
-     * Hapus semua foto dari dataset Studio Labeling secara total
+     * Hapus semua foto dari dataset Studio Labeling secara total beserta file hasil ekstrak/YOLO dataset
      */
     public function clearAll(Request $request)
     {
         $deleted = 0;
         if (is_dir($this->imagesDir)) {
-            foreach (scandir($this->imagesDir) as $item) {
-                if ($item === '.' || $item === '..') continue;
-                $path = $this->imagesDir . '/' . $item;
-                if (is_file($path)) {
-                    @unlink($path);
-                    $deleted++;
-                }
+            $deleted += $this->purgeDirectoryContents($this->imagesDir, false);
+        }
+
+        // Bersihkan juga folder ekstrak batch & yolo_dataset serta arsip ZIP ekspor lama
+        $this->purgeDirectoryContents(storage_path('app/labeled_dataset'), false);
+        $this->purgeDirectoryContents(storage_path('app/yolo_dataset'), false);
+        foreach (glob(storage_path('app/labeled_dataset_palanro_*.zip')) ?: [] as $zipFile) {
+            if (is_file($zipFile)) {
+                @unlink($zipFile);
             }
         }
 
@@ -715,7 +762,7 @@ class LabelingController extends Controller
         return response()->json([
             'success' => true,
             'count' => $deleted,
-            'message' => "Semua foto di Studio Labeling ({$deleted} foto) berhasil dibersihkan total.",
+            'message' => "Semua foto di Studio Labeling ({$deleted} foto), folder ekstrak, dan dataset YOLO berhasil dibersihkan total.",
         ]);
     }
 

@@ -597,6 +597,17 @@ class AdminController extends Controller
 
         $deleted = false;
         if ($warga) {
+            foreach (['foto_ktp', 'foto_kk', 'dokumen_tanah', 'foto_depan', 'foto_samping_kiri', 'foto_samping_kanan', 'foto_belakang'] as $col) {
+                $path = $warga->{$col} ?? null;
+                if (!$path || str_starts_with($path, 'http')) continue;
+                if (\Illuminate\Support\Facades\Storage::disk('public')->exists($path)) {
+                    \Illuminate\Support\Facades\Storage::disk('public')->delete($path);
+                }
+                $publicFile = public_path(ltrim($path, '/'));
+                if (is_file($publicFile)) {
+                    @unlink($publicFile);
+                }
+            }
             $warga->delete();
             $deleted = true;
         }

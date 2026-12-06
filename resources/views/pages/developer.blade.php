@@ -603,7 +603,7 @@ document.addEventListener('DOMContentLoaded', () => {
 </script>
 
 <!-- Pemutar Musik Latar Otomatis Halaman Developer -->
-<audio id="dev-bgm-audio" src="{{ asset('audio/palanro-2026.mp3') }}" autoplay loop preload="auto"></audio>
+<audio id="dev-bgm-audio" src="{{ asset('audio/palanro-2026.mp3') }}" autoplay loop preload="auto" playsinline></audio>
 
 <script>
 document.addEventListener('DOMContentLoaded', () => {
@@ -611,31 +611,45 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!audio) return;
 
     audio.volume = 0.65;
+    let unmuted = false;
 
-    function tryPlayAudio() {
-        const p = audio.play();
-        if (p && typeof p.then === 'function') {
-            p.then(() => {
-                removeUnlockListeners();
-            }).catch(() => {
-                // Browser memblokir autoplay sebelum ada interaksi; akan otomatis berputar saat interaksi pertama
-            });
-        }
-    }
+    const unlockEvents = ['pointerdown', 'mousedown', 'click', 'touchstart', 'keydown'];
 
-    function unlockOnInteraction() {
-        if (audio.paused) {
-            tryPlayAudio();
-        }
-    }
-
-    const unlockEvents = ['pointerdown', 'click', 'touchstart', 'keydown'];
     function removeUnlockListeners() {
         unlockEvents.forEach((evt) => document.removeEventListener(evt, unlockOnInteraction, true));
     }
+
+    function unlockOnInteraction() {
+        audio.muted = false;
+        audio.volume = 0.65;
+        const p = audio.play();
+        if (p && typeof p.then === 'function') {
+            p.then(() => {
+                unmuted = true;
+                removeUnlockListeners();
+            }).catch(() => {});
+        } else {
+            unmuted = true;
+            removeUnlockListeners();
+        }
+    }
+
     unlockEvents.forEach((evt) => document.addEventListener(evt, unlockOnInteraction, { capture: true, passive: true }));
 
-    tryPlayAudio();
+    // Coba putar langsung dengan suara
+    audio.muted = false;
+    const playPromise = audio.play();
+    if (playPromise && typeof playPromise.then === 'function') {
+        playPromise.then(() => {
+            unmuted = true;
+            removeUnlockListeners();
+        }).catch(() => {
+            // Jika browser memblokir suara otomatis sebelum interaksi, pre-buffer dalam keadaan mute
+            // lalu langsung aktifkan suara pada sentuhan/klik pertama di halaman
+            audio.muted = true;
+            audio.play().catch(() => {});
+        });
+    }
 });
 </script>
 @endsection

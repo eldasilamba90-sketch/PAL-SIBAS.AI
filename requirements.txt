@@ -1,6 +1,7 @@
-# Dependensi Python untuk Vision AI (PAL-SIBAS.AI)
+# Dependensi Python untuk Vision AI & Roboflow Auto-Labeling (PAL-SIBAS.AI)
 # Install di server dengan: pip install -r requirements.txt
 ultralytics>=8.3.0
 opencv-python-headless>=4.8.0
 numpy>=1.24.0
 pillow>=10.0.0
+inference-sdk>=0.9.0
