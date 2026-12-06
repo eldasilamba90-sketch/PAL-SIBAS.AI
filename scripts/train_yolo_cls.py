@@ -13,10 +13,12 @@ import zipfile
 from datetime import datetime
 from pathlib import Path
 
+for _env_k in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS", "VECLIB_MAXIMUM_THREADS"):
+    os.environ.setdefault(_env_k, "1")
+os.environ.setdefault("YOLO_VERBOSE", "False")
+
 import cv2
 import numpy as np
-
-os.environ.setdefault("YOLO_VERBOSE", "False")
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 MODELS_DIR = BASE_DIR / "storage" / "app" / "models"

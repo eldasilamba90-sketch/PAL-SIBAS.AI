@@ -21,8 +21,8 @@ echo "[2/4] Memperbarui pip, setuptools, wheel ..."
 echo "[3/4] Menginstal dependensi dari requirements.txt ..."
 .venv/bin/pip install -r requirements.txt
 
-echo "[4/4] Memverifikasi modul Python (cv2, numpy, PIL, ultralytics) ..."
-.venv/bin/python -c "import cv2, numpy, PIL, ultralytics; print('Python OK | ultralytics:', ultralytics.__version__, '| cv2:', cv2.__version__, '| numpy:', numpy.__version__)"
+echo "[4/4] Memverifikasi modul Python (cv2, numpy, PIL, ultralytics, inference_sdk) ..."
+OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 .venv/bin/python -c "import cv2, numpy, PIL, ultralytics, inference_sdk; print('Python OK | ultralytics:', ultralytics.__version__, '| cv2:', cv2.__version__, '| numpy:', numpy.__version__)"
 
 echo ""
 echo "Selesai! Tambahkan baris berikut ke file .env di server:"

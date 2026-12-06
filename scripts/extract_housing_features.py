@@ -6,9 +6,13 @@ import contextlib
 import warnings
 import argparse
 from pathlib import Path
+
+for _env_k in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS", "VECLIB_MAXIMUM_THREADS"):
+    os.environ.setdefault(_env_k, "1")
+os.environ.setdefault("YOLO_VERBOSE", "False")
+
 import numpy as np
 
-os.environ.setdefault("YOLO_VERBOSE", "False")
 warnings.filterwarnings("ignore")
 
 # Ensure stdout uses utf-8
