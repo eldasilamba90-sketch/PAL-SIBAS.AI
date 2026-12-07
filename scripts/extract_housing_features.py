@@ -837,12 +837,12 @@ def analyze_single_image(image_path, vision_mode="auto"):
         yolo_cls_says_rusak_berat = (yolo_pred is not None and yolo_top_cls in ["rusak_berat", "desil_1"] and yolo_top_conf >= 0.35)
 
         # 1. Ciri fisik Desil 4 (Mandiri / 0 Poin - Permanen kokoh, plester rapi & terawat)
-        is_desil_4 = not any_shack and not any_wooden and (
+        is_desil_4 = not any_shack and not any_wooden and bamboo_ratio < 0.08 and wood_ratio < 0.14 and rough_mat_r < 0.36 and (
             is_grand_building or
-            (has_concrete_yolo and lower_dark_r < 0.20 and rough_mat_r < 0.42) or
-            (plaster_r >= 0.28 and homogeneity >= 0.58 and rough_mat_r < 0.45 and lower_dark_r < 0.20) or
-            (plaster_r >= 0.24 and homogeneity >= 0.56 and rough_mat_r < 0.36 and lower_dark_r < 0.18 and wood_ratio < 0.18 and bamboo_ratio < 0.08) or
-            (upper_plaster_r >= 0.25 and rough_mat_r < 0.30 and lower_dark_r < 0.15) or
+            (has_concrete_yolo and plaster_r >= 0.20 and lower_dark_r < 0.18) or
+            (plaster_r >= 0.28 and homogeneity >= 0.58 and lower_dark_r < 0.20) or
+            (plaster_r >= 0.24 and homogeneity >= 0.56 and lower_dark_r < 0.18) or
+            (upper_plaster_r >= 0.25 and rough_mat_r < 0.28 and lower_dark_r < 0.15) or
             (yolo_cls_says_kokoh and plaster_r >= 0.20 and lower_dark_r < 0.18)
         )
 
